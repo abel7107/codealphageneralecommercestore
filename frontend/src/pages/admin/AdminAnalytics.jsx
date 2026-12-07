@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { apiRequest } from "../../services/api";
 import PageHeader from "../../components/admin/PageHeader";
+import { useToast } from "../../context/ToastContext";
 
 const RANGES = [
   { value: "today", label: "Today" },
@@ -46,25 +47,24 @@ function BarChart({ items, valueKey, labelKey, color = "bg-violet-700 dark:bg-vi
 }
 
 export default function AdminAnalytics() {
+  const toast = useToast();
   const [range, setRange] = useState("30d");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     (async () => {
       setLoading(true);
-      setError("");
       try {
         const response = await apiRequest(`/api/admin/analytics/overview?range=${range}`);
         setData(response.data);
       } catch (err) {
-        setError(err.message || "Unable to load analytics.");
+        toast.error(err.message || "Unable to load analytics.");
       } finally {
         setLoading(false);
       }
     })();
-  }, [range]);
+  }, [range, toast]);
 
   const maxDailyOrders = Math.max(...(data?.dailyRevenue || []).map((item) => item.orders || 0), 1);
 
@@ -88,10 +88,6 @@ export default function AdminAnalytics() {
           </select>
         }
       />
-
-      {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 dark:bg-red-900/30 p-4 text-xs sm:text-sm text-red-700 dark:text-red-400">{error}</div>
-      )}
 
       {loading ? (
         <div className="flex min-h-48 items-center justify-center gap-3 text-xs sm:text-sm text-slate-500 dark:text-slate-400">

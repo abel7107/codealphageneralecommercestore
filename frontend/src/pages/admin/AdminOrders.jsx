@@ -9,6 +9,7 @@ import {
 import { apiRequest, getImageUrl } from "../../services/api";
 import PageHeader from "../../components/admin/PageHeader";
 import StatusBadge from "../../components/admin/StatusBadge";
+import { useToast } from "../../context/ToastContext";
 
 const ORDER_STATUSES = ["PENDING", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED"];
 const PAYMENT_STATUSES = ["PENDING", "PAID", "FAILED", "REFUNDED"];
@@ -36,10 +37,9 @@ function money(value) {
 }
 
 export default function AdminOrders() {
+  const toast = useToast();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -58,7 +58,6 @@ export default function AdminOrders() {
 
   const fetchOrders = useCallback(async () => {
     setLoading(true);
-    setError("");
     try {
       const params = new URLSearchParams({
         page: String(page),
@@ -74,11 +73,11 @@ export default function AdminOrders() {
       setOrders(response.data || []);
       setTotalPages(response.pagination?.totalPages || 1);
     } catch (err) {
-      setError(err.message || "Unable to load orders.");
+      toast.error(err.message || "Unable to load orders.");
     } finally {
       setLoading(false);
     }
-  }, [page, limit, search, statusFilter, paymentFilter, startDate, endDate]);
+  }, [page, limit, search, statusFilter, paymentFilter, startDate, endDate, toast]);
 
   useEffect(() => {
     fetchOrders();
@@ -86,14 +85,13 @@ export default function AdminOrders() {
 
   async function openDetails(orderId) {
     setDetailsLoading(true);
-    setError("");
     try {
       const response = await apiRequest(`/api/admin/orders/${orderId}`);
       setSelectedOrder(response.data);
       setNextStatus(response.data.status);
       setNextPaymentStatus(response.data.paymentStatus);
     } catch (err) {
-      setError(err.message || "Unable to load order details.");
+      toast.error(err.message || "Unable to load order details.");
     } finally {
       setDetailsLoading(false);
     }
@@ -109,8 +107,6 @@ export default function AdminOrders() {
   async function handleUpdateStatus() {
     if (!selectedOrder) return;
     setUpdating(true);
-    setError("");
-    setSuccess("");
     try {
       await apiRequest(`/api/admin/orders/${selectedOrder.id}/status`, {
         method: "PATCH",
@@ -119,11 +115,11 @@ export default function AdminOrders() {
           paymentStatus: nextPaymentStatus,
         }),
       });
-      setSuccess("Order updated successfully.");
+      toast.success("Order updated successfully.");
       await openDetails(selectedOrder.id);
       await fetchOrders();
     } catch (err) {
-      setError(err.message || "Unable to update order.");
+      toast.error(err.message || "Unable to update order.");
     } finally {
       setUpdating(false);
     }
@@ -140,24 +136,6 @@ export default function AdminOrders() {
         title="Orders"
         description="Manage, track, and process customer orders."
       />
-
-      {error && (
-        <div className="flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 dark:bg-red-900/30 p-4 text-xs sm:text-sm text-red-700 dark:text-red-400">
-          <p>{error}</p>
-          <button onClick={() => setError("")} aria-label="Dismiss error">
-            <X size={18} />
-          </button>
-        </div>
-      )}
-
-      {success && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 dark:bg-green-900/30 p-4 text-xs sm:text-sm text-green-700 dark:text-green-400">
-          <p>{success}</p>
-          <button onClick={() => setSuccess("")} aria-label="Dismiss success">
-            <X size={18} />
-          </button>
-        </div>
-      )}
 
       {/* Filters */}
       <section className="grid gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm lg:grid-cols-5">

@@ -9,6 +9,7 @@ import {
 import { apiRequest } from "../../services/api";
 import PageHeader from "../../components/admin/PageHeader";
 import StatusBadge from "../../components/admin/StatusBadge";
+import { useToast } from "../../context/ToastContext";
 
 function money(value) {
   return `ETB ${Number(value).toLocaleString("en-US", {
@@ -18,10 +19,9 @@ function money(value) {
 }
 
 export default function AdminCustomers() {
+  const toast = useToast();
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -36,7 +36,6 @@ export default function AdminCustomers() {
 
   const fetchCustomers = useCallback(async () => {
     setLoading(true);
-    setError("");
     try {
       const params = new URLSearchParams({
         page: String(page),
@@ -49,11 +48,11 @@ export default function AdminCustomers() {
       setCustomers(response.data || []);
       setTotalPages(response.pagination?.totalPages || 1);
     } catch (err) {
-      setError(err.message || "Unable to load customers.");
+      toast.error(err.message || "Unable to load customers.");
     } finally {
       setLoading(false);
     }
-  }, [page, limit, search, statusFilter]);
+  }, [page, limit, search, statusFilter, toast]);
 
   useEffect(() => {
     fetchCustomers();
@@ -61,7 +60,6 @@ export default function AdminCustomers() {
 
   async function openDetails(customerId) {
     setDetailsLoading(true);
-    setError("");
     try {
       const response = await apiRequest(`/api/admin/customers/${customerId}`);
       setSelectedCustomer(response.data);
@@ -69,7 +67,7 @@ export default function AdminCustomers() {
       const ordersResponse = await apiRequest(`/api/admin/customers/${customerId}/orders`);
       setCustomerOrders(ordersResponse.data || []);
     } catch (err) {
-      setError(err.message || "Unable to load customer details.");
+      toast.error(err.message || "Unable to load customer details.");
     } finally {
       setDetailsLoading(false);
       setOrdersLoading(false);
@@ -88,24 +86,6 @@ export default function AdminCustomers() {
         title="Customers"
         description="View and manage your customer base."
       />
-
-      {error && (
-        <div className="flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 dark:bg-red-900/30 p-4 text-xs sm:text-sm text-red-700 dark:text-red-400">
-          <p>{error}</p>
-          <button onClick={() => setError("")} aria-label="Dismiss error">
-            <X size={18} />
-          </button>
-        </div>
-      )}
-
-      {success && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 dark:bg-green-900/30 p-4 text-xs sm:text-sm text-green-700 dark:text-green-400">
-          <p>{success}</p>
-          <button onClick={() => setSuccess("")} aria-label="Dismiss success">
-            <X size={18} />
-          </button>
-        </div>
-      )}
 
       <section className="grid gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm md:grid-cols-3">
         <div className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-3">

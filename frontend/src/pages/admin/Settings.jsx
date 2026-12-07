@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { apiRequest } from "../../services/api";
 import PageHeader from "../../components/admin/PageHeader";
+import { useToast } from "../../context/ToastContext";
 
 export default function Settings() {
+  const toast = useToast();
+
   const [form, setForm] = useState({
     storeName: "",
     storeDescription: "",
@@ -14,13 +17,10 @@ export default function Settings() {
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   useEffect(() => {
     (async () => {
       setLoading(true);
-      setError("");
       try {
         const response = await apiRequest("/api/admin/settings");
         const settings = response.data || {};
@@ -33,12 +33,12 @@ export default function Settings() {
           shippingFee: String(settings.shippingFee ?? 0),
         });
       } catch (err) {
-        setError(err.message || "Unable to load settings.");
+        toast.error(err.message || "Unable to load settings.");
       } finally {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [toast]);
 
   function updateField(event) {
     const { name, value } = event.target;
@@ -48,8 +48,6 @@ export default function Settings() {
   async function handleSubmit(event) {
     event.preventDefault();
     setSaving(true);
-    setError("");
-    setSuccess("");
     try {
       await apiRequest("/api/admin/settings", {
         method: "PUT",
@@ -62,9 +60,9 @@ export default function Settings() {
           shippingFee: Number(form.shippingFee),
         }),
       });
-      setSuccess("Settings updated successfully.");
+      toast.success("Settings updated successfully.");
     } catch (err) {
-      setError(err.message || "Unable to update settings.");
+      toast.error(err.message || "Unable to update settings.");
     } finally {
       setSaving(false);
     }
@@ -86,9 +84,6 @@ export default function Settings() {
         title="Settings"
         description="Manage your store information and preferences."
       />
-
-      {error && <div className="rounded-xl border border-red-200 bg-red-50 dark:bg-red-900/30 p-3 text-xs sm:text-sm text-red-700 dark:text-red-400">{error}</div>}
-      {success && <div className="rounded-xl border border-green-200 bg-green-50 dark:bg-green-900/30 p-3 text-xs sm:text-sm text-green-700 dark:text-green-400">{success}</div>}
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 shadow-sm">
         <div>

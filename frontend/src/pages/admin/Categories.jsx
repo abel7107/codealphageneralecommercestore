@@ -3,15 +3,16 @@ import { useCallback, useEffect, useState } from "react";
 import { Pencil, Trash2, LoaderCircle } from "lucide-react";
 import { apiRequest } from "../../services/api";
 import PageHeader from "../../components/admin/PageHeader";
+import { useToast } from "../../context/ToastContext";
 
 export default function Categories() {
+  const toast = useToast();
+
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(null);
   const [search, setSearch] = useState("");
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   const fetchCategories = useCallback(async () => {
     setLoading(true);
@@ -19,11 +20,11 @@ export default function Categories() {
       const response = await apiRequest("/api/categories");
       setCategories(response.data || []);
     } catch (err) {
-      setError(err.message || "Unable to load categories.");
+      toast.error(err.message || "Unable to load categories.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     fetchCategories();
@@ -31,10 +32,8 @@ export default function Categories() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setError("");
-    setSuccess("");
     if (!name.trim()) {
-      setError("Category name is required.");
+      toast.error("Category name is required.");
       return;
     }
     try {
@@ -43,32 +42,30 @@ export default function Categories() {
           method: "PUT",
           body: JSON.stringify({ name: name.trim() }),
         });
-        setSuccess("Category updated.");
+        toast.success("Category updated.");
       } else {
         await apiRequest("/api/categories", {
           method: "POST",
           body: JSON.stringify({ name: name.trim() }),
         });
-        setSuccess("Category created.");
+        toast.success("Category created.");
       }
       setName("");
       setEditing(null);
       await fetchCategories();
     } catch (err) {
-      setError(err.message || "Unable to save category.");
+      toast.error(err.message || "Unable to save category.");
     }
   }
 
   async function handleDelete(category) {
     if (!window.confirm(`Delete "${category.name}"?`)) return;
-    setError("");
-    setSuccess("");
     try {
       await apiRequest(`/api/categories/${category.id}`, { method: "DELETE" });
-      setSuccess("Category deleted.");
+      toast.success("Category deleted.");
       await fetchCategories();
     } catch (err) {
-      setError(err.message || "Unable to delete category.");
+      toast.error(err.message || "Unable to delete category.");
     }
   }
 
@@ -83,9 +80,6 @@ export default function Categories() {
         title="Categories"
         description="Organize your product catalog into categories."
       />
-
-      {error && <div className="rounded-xl border border-red-200 bg-red-50 dark:bg-red-900/30 p-3 text-xs sm:text-sm text-red-700 dark:text-red-400">{error}</div>}
-      {success && <div className="rounded-xl border border-green-200 bg-green-50 dark:bg-green-900/30 p-3 text-xs sm:text-sm text-green-700 dark:text-green-400">{success}</div>}
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row">
         <input

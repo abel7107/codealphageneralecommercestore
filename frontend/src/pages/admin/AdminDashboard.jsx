@@ -4,6 +4,7 @@ import { apiRequest } from "../../services/api";
 import PageHeader from "../../components/admin/PageHeader";
 import StatCard from "../../components/admin/StatCard";
 import StatusBadge from "../../components/admin/StatusBadge";
+import { useToast } from "../../context/ToastContext";
 
 function money(value) {
   return `ETB ${Number(value).toLocaleString("en-US", {
@@ -13,9 +14,9 @@ function money(value) {
 }
 
 export default function AdminDashboard() {
+  const toast = useToast();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -23,12 +24,12 @@ export default function AdminDashboard() {
         const response = await apiRequest("/api/admin/analytics/overview?range=30d");
         setData(response.data);
       } catch (err) {
-        setError(err.message || "Unable to load dashboard.");
+        toast.error(err.message || "Unable to load dashboard.");
       } finally {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [toast]);
 
   const summary = data?.summary;
 
@@ -46,10 +47,6 @@ export default function AdminDashboard() {
         title="Dashboard"
         description="Welcome back! Here's what's happening with your store today."
       />
-
-      {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 dark:bg-red-900/30 p-4 text-xs sm:text-sm text-red-700 dark:text-red-400">{error}</div>
-      )}
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {statsCards.map((card) => (

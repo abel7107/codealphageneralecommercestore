@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import Signup3DButton from "../components/Signup3DButton";
+import PasswordInput from "../components/PasswordInput";
 
 export default function Register() {
   const navigate = useNavigate();
@@ -96,14 +98,12 @@ export default function Register() {
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
               Password
             </label>
-            <input
-              type="password"
+            <PasswordInput
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 8 characters"
               minLength={8}
               required
-              className="w-full rounded-lg border border-slate-300 dark:border-slate-600 px-3 py-2 text-sm outline-none focus:border-violet-500"
             />
           </div>
 
@@ -111,23 +111,15 @@ export default function Register() {
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-200">
               Confirm password
             </label>
-            <input
-              type="password"
+            <PasswordInput
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Enter your password again"
               required
-              className="w-full rounded-lg border border-slate-300 dark:border-slate-600 px-3 py-2 text-sm outline-none focus:border-violet-500"
             />
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="mx-auto block rounded-lg bg-violet-700 dark:bg-violet-600 px-6 py-1 text-xs font-semibold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loading ? "Creating account..." : "Sign up"}
-          </button>
+          <Signup3DButton text="SIGN UP" loading={loading} disabled={loading} />
         </form>
 
         <p className="mt-4 text-center text-xs text-slate-600 dark:text-slate-300">

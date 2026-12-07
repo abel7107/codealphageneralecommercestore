@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../services/api";
 
 function money(value) {
@@ -14,6 +15,7 @@ export default function OrderDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const toast = useToast();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -30,12 +32,14 @@ export default function OrderDetails() {
         const response = await apiRequest(`/api/orders/${id}`);
         setOrder(response.data);
       } catch (err) {
-        setError(err.message || "Unable to load order.");
+        const message = err.message || "Unable to load order.";
+        setError(message);
+        toast.error(message);
       } finally {
         setLoading(false);
       }
     })();
-  }, [id, user, navigate]);
+  }, [id, user, navigate, toast]);
 
   if (!user) return null;
 

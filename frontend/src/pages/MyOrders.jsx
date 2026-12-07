@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../services/api";
 
 const STATUSES = ["All", "PENDING", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED"];
@@ -25,9 +26,9 @@ function SkeletonRow() {
 export default function MyOrders() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const toast = useToast();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [page, setPage] = useState(1);
@@ -40,17 +41,16 @@ export default function MyOrders() {
     }
     (async () => {
       setLoading(true);
-      setError("");
       try {
         const response = await apiRequest("/api/orders/my-orders");
         setOrders(response.data || []);
       } catch (err) {
-        setError(err.message || "Unable to load orders.");
+        toast.error(err.message || "Unable to load orders.");
       } finally {
         setLoading(false);
       }
     })();
-  }, [user, navigate]);
+  }, [user, navigate, toast]);
 
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => {
@@ -100,12 +100,6 @@ export default function MyOrders() {
           ))}
         </select>
       </div>
-
-      {error && (
-        <div className="mt-6 rounded-xl border border-red-200 bg-red-50 dark:bg-red-900/30 p-4 text-xs sm:text-sm text-red-700 dark:text-red-400">
-          {error}
-        </div>
-      )}
 
       <div className="mt-6 space-y-4">
         {loading ? (

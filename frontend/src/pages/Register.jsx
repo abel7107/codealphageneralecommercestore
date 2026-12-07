@@ -1,31 +1,31 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import Signup3DButton from "../components/Signup3DButton";
 import PasswordInput from "../components/PasswordInput";
 
 export default function Register() {
   const navigate = useNavigate();
   const { register } = useAuth();
+  const toast = useToast();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setError("");
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      toast.error("Passwords do not match.");
       return;
     }
 
     if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+      toast.error("Password must be at least 8 characters.");
       return;
     }
 
@@ -33,11 +33,10 @@ export default function Register() {
 
     try {
       await register(name, email, password);
-      navigate("/login", {
-        state: { message: "Account created successfully. Please sign in." },
-      });
+      toast.success("Account created successfully. Please sign in.");
+      navigate("/login");
     } catch (err) {
-      setError(err.message || "Registration failed. Please try again.");
+      toast.error(err.message || "Registration failed. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -56,12 +55,6 @@ export default function Register() {
         <h1 className="text-center text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
           Sign up
         </h1>
-
-        {error && (
-          <div className="mt-4 rounded-lg bg-red-50 dark:bg-red-900/30 p-3 text-xs sm:text-sm text-red-600 dark:text-red-400">
-            {error}
-          </div>
-        )}
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
           <div>

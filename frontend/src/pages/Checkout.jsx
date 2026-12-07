@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
+import { useToast } from "../context/ToastContext";
 import { apiRequest, getImageUrl } from "../services/api";
 
 const emptyShipping = {
@@ -30,6 +31,7 @@ export default function Checkout() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { items, cartCount, cartTotal, clearCart } = useCart();
+  const toast = useToast();
 
   const [form, setForm] = useState({
     ...emptyShipping,
@@ -38,7 +40,6 @@ export default function Checkout() {
   });
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState("");
 
   useEffect(() => {
     if (!user) {
@@ -68,16 +69,16 @@ export default function Checkout() {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    setSubmitError("");
 
     if (items.length === 0) {
-      setSubmitError("Your cart is empty.");
+      toast.error("Your cart is empty.");
       return;
     }
 
     const validationErrors = validateForm(form);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
+      toast.error("Please check the highlighted fields.");
       return;
     }
 
@@ -107,12 +108,13 @@ export default function Checkout() {
       });
 
       await clearCart();
+      toast.success("Order placed successfully.");
       navigate(`/order-confirmation/${response.data.orderNumber}`, {
         state: { order: response.data },
         replace: true,
       });
     } catch (err) {
-      setSubmitError(err.message || "Unable to place order.");
+      toast.error(err.message || "Unable to place order.");
     } finally {
       setSubmitting(false);
     }
@@ -144,12 +146,6 @@ export default function Checkout() {
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Customer information</h2>
           </div>
-
-          {submitError && (
-            <div className="rounded-xl border border-red-200 bg-red-50 dark:bg-red-900/30 p-3 text-xs sm:text-sm text-red-700 dark:text-red-400">
-              {submitError}
-            </div>
-          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>

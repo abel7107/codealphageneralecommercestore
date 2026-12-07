@@ -16,6 +16,7 @@ import {
 import { apiRequest, getImageUrl } from "../../services/api";
 import PageHeader from "../../components/admin/PageHeader";
 import StatusBadge from "../../components/admin/StatusBadge";
+import { useToast } from "../../context/ToastContext";
 
 const emptyForm = {
   name: "",
@@ -44,6 +45,7 @@ function formatMoney(value) {
 }
 
 export default function Products() {
+  const toast = useToast();
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState("");
@@ -52,7 +54,6 @@ export default function Products() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
@@ -124,7 +125,6 @@ export default function Products() {
     setForm(emptyForm);
     setImageFile(null);
     setError("");
-    setSuccess("");
     setModalOpen(true);
   }
 
@@ -144,7 +144,6 @@ export default function Products() {
     setImageFile(null);
 
     setError("");
-    setSuccess("");
     setModalOpen(true);
   }
 
@@ -172,7 +171,6 @@ export default function Products() {
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
-    setSuccess("");
 
     if (!form.name.trim() || !form.categoryId || !form.price) {
       setError("Please complete the product name, price, and category.");
@@ -196,53 +194,53 @@ export default function Products() {
 
     let imageUrl = form.imageUrl.trim() || null;
 
-    if (imageFile) {
-      const api = import.meta.env.VITE_API_URL || "http://localhost:5000";
-      const token = localStorage.getItem("shopora_token");
-      const formData = new FormData();
-      formData.append("image", imageFile);
+    try {
+      if (imageFile) {
+        const api = import.meta.env.VITE_API_URL || "http://localhost:5000";
+        const token = localStorage.getItem("shopora_token");
+        const formData = new FormData();
+        formData.append("image", imageFile);
 
-      const uploadResponse = await fetch(`${api}/api/uploads/product-image`, {
-        method: "POST",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        body: formData,
-      });
+        const uploadResponse = await fetch(`${api}/api/uploads/product-image`, {
+          method: "POST",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          body: formData,
+        });
 
-      const uploadData = await uploadResponse.json();
+        const uploadData = await uploadResponse.json();
 
-      if (!uploadResponse.ok) {
-        throw new Error(uploadData.message || "Unable to upload image.");
+        if (!uploadResponse.ok) {
+          throw new Error(uploadData.message || "Unable to upload image.");
+        }
+
+        imageUrl = uploadData.data.url;
       }
 
-      imageUrl = uploadData.data.url;
-    }
+      const payload = {
+        name: form.name.trim(),
+        slug: form.slug.trim() || createSlug(form.name),
+        description: form.description.trim(),
+        price,
+        stock,
+        imageUrl,
+        categoryId: Number(form.categoryId),
+        isActive: Boolean(form.isActive),
+      };
 
-    const payload = {
-      name: form.name.trim(),
-      slug: form.slug.trim() || createSlug(form.name),
-      description: form.description.trim(),
-      price,
-      stock,
-      imageUrl,
-      categoryId: Number(form.categoryId),
-      isActive: Boolean(form.isActive),
-    };
-
-    try {
       if (editingProduct) {
         await apiRequest(`/api/products/${editingProduct.id}`, {
           method: "PUT",
           body: JSON.stringify(payload),
         });
 
-        setSuccess("Product updated successfully.");
+        toast.success("Product updated successfully.");
       } else {
         await apiRequest("/api/products", {
           method: "POST",
           body: JSON.stringify(payload),
         });
 
-        setSuccess("Product created successfully.");
+        toast.success("Product created successfully.");
       }
 
       setModalOpen(false);
@@ -252,7 +250,7 @@ export default function Products() {
 
       await fetchProducts();
     } catch (err) {
-      setError(err.message || "Unable to save product.");
+      toast.error(err.message || "Unable to save product.");
     } finally {
       setSaving(false);
     }
@@ -266,17 +264,16 @@ export default function Products() {
     if (!confirmed) return;
 
     setError("");
-    setSuccess("");
 
     try {
       await apiRequest(`/api/products/${product.id}`, {
         method: "DELETE",
       });
 
-      setSuccess(`"${product.name}" was deleted successfully.`);
+      toast.success(`"${product.name}" was deleted successfully.`);
       await fetchProducts();
     } catch (err) {
-      setError(err.message || "Unable to delete product.");
+      toast.error(err.message || "Unable to delete product.");
     }
   }
 
@@ -303,15 +300,6 @@ export default function Products() {
         <div className="flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 dark:bg-red-900/30 p-4 text-xs sm:text-sm text-red-700 dark:text-red-400">
           <p>{error}</p>
           <button onClick={() => setError("")} aria-label="Dismiss error">
-            <X size={18} />
-          </button>
-        </div>
-      )}
-
-      {success && !modalOpen && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 dark:bg-green-900/30 p-4 text-xs sm:text-sm text-green-700 dark:text-green-400">
-          <p>{success}</p>
-          <button onClick={() => setSuccess("")} aria-label="Dismiss success">
             <X size={18} />
           </button>
         </div>

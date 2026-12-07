@@ -1,14 +1,17 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Search, Settings, LogOut, UserRound, ChevronDown, Sun, Moon } from "lucide-react";
+import { Bell, Settings, LogOut, UserRound, ChevronDown, Sun, Moon } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
+import { useToast } from "../../context/ToastContext";
 
 export default function AdminHeader({ title, description, onMenuClick }) {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { notifications, unreadCount, markRead, markAllRead } = useToast();
   const navigate = useNavigate();
   const [profileOpen, setProfileOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   function handleLogout() {
     logout();
@@ -39,15 +42,6 @@ export default function AdminHeader({ title, description, onMenuClick }) {
           </div>
         </div>
 
-        {/* Center: search */}
-        <div className="hidden max-w-md flex-1 items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 md:flex">
-          <Search size={16} className="text-slate-400 dark:text-slate-500" />
-          <input
-            placeholder="Search across admin..."
-            className="w-full bg-transparent text-xs sm:text-sm outline-none placeholder:text-slate-400 dark:text-slate-500"
-          />
-        </div>
-
         {/* Right: actions */}
         <div className="flex items-center gap-1 sm:gap-2">
           <button
@@ -57,10 +51,72 @@ export default function AdminHeader({ title, description, onMenuClick }) {
           >
             {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
           </button>
-          <button className="relative rounded-lg p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700" aria-label="Notifications">
-            <Bell size={18} />
-            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-violet-600" />
-          </button>
+          <div className="relative">
+            <button
+              onClick={() => {
+                setNotificationsOpen((open) => !open);
+                setProfileOpen(false);
+              }}
+              className="relative rounded-lg p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
+              aria-label="Notifications"
+              aria-expanded={notificationsOpen}
+            >
+              <Bell size={18} />
+              {unreadCount > 0 && (
+                <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-violet-600" />
+              )}
+            </button>
+
+            {notificationsOpen && (
+              <>
+                <button
+                  onClick={() => setNotificationsOpen(false)}
+                  className="fixed inset-0 z-40"
+                  aria-label="Close notifications"
+                />
+                <div className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg sm:w-80">
+                  <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 px-4 py-3">
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">Notifications</p>
+                    {unreadCount > 0 && (
+                      <button
+                        onClick={markAllRead}
+                        className="text-[11px] font-semibold text-violet-700 dark:text-violet-400 hover:underline"
+                      >
+                        Mark all as read
+                      </button>
+                    )}
+                  </div>
+                  <div className="max-h-72 overflow-y-auto">
+                    {notifications.length === 0 ? (
+                      <p className="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                        No notifications yet.
+                      </p>
+                    ) : (
+                      notifications.map((item) => (
+                        <button
+                          key={item.id}
+                          onClick={() => markRead(item.id)}
+                          className={`flex w-full items-start gap-3 border-b border-slate-100 dark:border-slate-700 px-4 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-slate-900 ${
+                            item.read ? "" : "bg-violet-50/60 dark:bg-violet-900/20"
+                          }`}
+                        >
+                          <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${item.read ? "bg-slate-300 dark:bg-slate-600" : "bg-violet-600"}`} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-xs font-medium text-slate-800 dark:text-slate-100">
+                              {item.message}
+                            </span>
+                            <span className="mt-1 block text-[10px] uppercase tracking-wide text-slate-400 dark:text-slate-500">
+                              {item.type} · {new Date(item.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                            </span>
+                          </span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
           <button
             onClick={() => navigate("/admin/settings")}
             className="rounded-lg p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
@@ -71,7 +127,10 @@ export default function AdminHeader({ title, description, onMenuClick }) {
 
           <div className="relative">
             <button
-              onClick={() => setProfileOpen((v) => !v)}
+              onClick={() => {
+                setProfileOpen((v) => !v);
+                setNotificationsOpen(false);
+              }}
               className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-900"
             >
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-violet-100 text-violet-700 dark:text-violet-400">

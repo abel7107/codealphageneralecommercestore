@@ -1,0 +1,168 @@
+.signup3d-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  min-height: 56px;
+  padding: 0 24px 0 78px;
+  border: none;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #a855f7 0%, #7c3aed 45%, #5b21b6 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  overflow: visible;
+  box-shadow:
+    0 8px 0 #4c1d95,
+    0 14px 24px rgba(76, 29, 149, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.25);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+  transform: translateY(0);
+  isolation: isolate;
+}
+
+.signup3d-btn::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #c084fc 0%, #7c3aed 60%, #4c1d95 100%);
+  border: 5px solid #ffffff;
+  box-shadow:
+    0 6px 0 #4c1d95,
+    0 10px 18px rgba(76, 29, 149, 0.5),
+    inset 0 2px 0 rgba(255, 255, 255, 0.4);
+  z-index: 2;
+}
+
+.signup3d-circle {
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.signup3d-chevron {
+  font-size: 1.9rem;
+  font-weight: 900;
+  font-style: normal;
+  color: #ffffff;
+  line-height: 1;
+  text-shadow: 0 2px 4px rgba(76, 29, 149, 0.6);
+  margin-left: 2px;
+}
+
+.signup3d-text {
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 2px 0 rgba(76, 29, 149, 0.8), 0 4px 8px rgba(0, 0, 0, 0.35);
+}
+
+.signup3d-btn::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -18px;
+  transform: translateX(-50%);
+  width: 78%;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(76, 29, 149, 0.55) 0%, rgba(76, 29, 149, 0) 70%);
+  z-index: -1;
+  filter: blur(2px);
+}
+
+.signup3d-btn:hover {
+  transform: translateY(-3px);
+  filter: brightness(1.08);
+  box-shadow:
+    0 11px 0 #4c1d95,
+    0 20px 30px rgba(76, 29, 149, 0.55),
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.25);
+}
+
+.signup3d-btn:hover::before {
+  box-shadow:
+    0 9px 0 #4c1d95,
+    0 14px 22px rgba(76, 29, 149, 0.6),
+    inset 0 2px 0 rgba(255, 255, 255, 0.5);
+}
+
+.signup3d-btn:active {
+  transform: translateY(4px);
+  box-shadow:
+    0 2px 0 #4c1d95,
+    0 6px 12px rgba(76, 29, 149, 0.35),
+    inset 0 2px 0 rgba(255, 255, 255, 0.25),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.25);
+}
+
+.signup3d-btn:active::before {
+  box-shadow:
+    0 2px 0 #4c1d95,
+    0 6px 12px rgba(76, 29, 149, 0.4),
+    inset 0 2px 0 rgba(255, 255, 255, 0.3);
+}
+
+.signup3d-btn--disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+  filter: grayscale(0.2);
+}
+
+.signup3d-spinner {
+  margin-left: 10px;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 640px) {
+  .signup3d-btn {
+    min-height: 48px;
+    padding: 0 16px 0 62px;
+    font-size: 1rem;
+  }
+  .signup3d-btn::before,
+  .signup3d-circle {
+    width: 50px;
+    height: 50px;
+  }
+  .signup3d-chevron {
+    font-size: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signup3d-btn,
+  .signup3d-btn::before,
+  .signup3d-btn::after {
+    transition: none;
+    animation: none;
+  }
+}

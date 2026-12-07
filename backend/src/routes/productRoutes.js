@@ -277,10 +277,17 @@ export default function productRoutes(prisma) {
         });
       }
 
-      if (error.code === "P2025" || error.code === "P2003") {
+      if (error.code === "P2025") {
         return res.status(404).json({
           success: false,
-          message: "Product or category not found",
+          message: "Product not found",
+        });
+      }
+
+      if (error.code === "P2003") {
+        return res.status(400).json({
+          success: false,
+          message: "The selected category does not exist",
         });
       }
 

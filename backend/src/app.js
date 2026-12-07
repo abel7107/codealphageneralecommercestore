@@ -181,5 +181,26 @@ export function createApp(prisma) {
     }
   );
 
+  // JSON 404 handler for unmatched routes.
+  app.use((req, res) => {
+    return res.status(404).json({
+      success: false,
+      message: "Route not found",
+    });
+  });
+
+  // Global error handler.
+  app.use((err, req, res, next) => {
+    console.error("Unhandled error:", err);
+
+    const status = err?.status || err?.statusCode || 500;
+    const message = status < 500 ? err.message : "Internal server error";
+
+    return res.status(status).json({
+      success: false,
+      message,
+    });
+  });
+
   return app;
 }

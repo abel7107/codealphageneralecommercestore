@@ -197,7 +197,11 @@ export default function adminOrderRoutes(prisma) {
           throw error;
         }
 
-        if (!ORDER_TRANSITIONS[existing.status].includes(status)) {
+        const isSameStatus = status === existing.status;
+        const isValidTransition =
+          isSameStatus || ORDER_TRANSITIONS[existing.status].includes(status);
+
+        if (!isValidTransition) {
           const error = new Error(`Cannot transition from ${existing.status} to ${status}`);
           error.status = 400;
           throw error;

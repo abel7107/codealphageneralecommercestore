@@ -31,7 +31,7 @@ const sections = [
     title: "Preferences",
     items: [
       { name: "Settings", path: "/admin/settings", Icon: Settings },
-      { name: "Notifications", path: "/admin/settings", Icon: Bell },
+      { name: "Notifications", path: "/admin/notifications", Icon: Bell },
     ],
   },
   {

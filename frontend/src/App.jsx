@@ -6,8 +6,9 @@ import { useCart } from "./context/CartContext";
 import { getImageUrl } from "./services/api";
 import { useAuth } from "./context/AuthContext";
 import { useTheme } from "./context/ThemeContext";
+import { useToast } from "./context/ToastContext";
 import ProtectedRoute from "./components/ProtectedRoute";
-import { Routes, Route, Link, useNavigate } from "react-router-dom";
+import { Routes, Route, Link, Navigate, useNavigate } from "react-router-dom";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Checkout from "./pages/Checkout";
@@ -20,6 +21,7 @@ import AdminOrders from "./pages/admin/AdminOrders";
 import AdminCustomers from "./pages/admin/AdminCustomers";
 import AdminAnalytics from "./pages/admin/AdminAnalytics";
 import Settings from "./pages/admin/Settings";
+import Notifications from "./pages/admin/Notifications";
 import {
   Headphones,
   Shirt,
@@ -54,6 +56,7 @@ function HomePage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const toast = useToast();
   const { items: cart, cartCount, cartTotal, addToCart: addToCartCtx, updateQuantity, removeItem } = useCart();
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
@@ -106,6 +109,7 @@ function HomePage() {
 
   function addToCart(product) {
     addToCartCtx(product, 1);
+    toast.success(`${product.name} added to your bag.`);
   }
 
   function changeQuantity(id, amount) {
@@ -115,7 +119,9 @@ function HomePage() {
   }
 
   function removeFromCart(id) {
+    const item = cart.find((i) => i.id === id);
     removeItem(id);
+    if (item) toast.info(`${item.name} removed from your bag.`);
   }
 
   function continueShopping() {
@@ -717,8 +723,10 @@ export default function App() {
     <Route path="customers" element={<AdminCustomers />} />
     <Route path="analytics" element={<AdminAnalytics />} />
     <Route path="settings" element={<Settings />} />
+    <Route path="notifications" element={<Notifications />} />
   </Route>
 </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

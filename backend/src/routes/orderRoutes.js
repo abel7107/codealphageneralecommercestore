@@ -128,7 +128,11 @@ export default function orderRoutes(prisma) {
           });
         }
 
-        const shippingCost = 0;
+        const shippingSettings = await tx.storeSetting.findUnique({
+          where: { id: 1 },
+        });
+        const shippingCost = Number(shippingSettings?.shippingFee ?? 0);
+
         const total = subtotal + shippingCost;
 
         const created = await tx.order.create({

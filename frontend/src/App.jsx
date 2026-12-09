@@ -155,11 +155,9 @@ function HomePage() {
             {menuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
 
-          <a
-            href="#home"
-            className="text-lg sm:text-2xl font-black tracking-tight sm:text-3xl"
-          >
-            shopora<span className="text-slate-950 dark:text-white">.</span>
+          <a href="#home" className="flex flex-col items-center" aria-label="Shopora home">
+            <img src="/assets/icons/shoporalogo.jpeg" alt="Shopora" className="h-9 w-9 sm:h-10 sm:w-10" />
+            <span className="mt-1 text-xs font-black tracking-tight text-slate-900 dark:text-white">Shopora</span>
           </a>
 
           <nav className="hidden items-center gap-8 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 lg:flex">
@@ -235,39 +233,28 @@ function HomePage() {
       <main>
         <section id="home" className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8 lg:pt-10">
           <div className="relative overflow-hidden rounded-3xl bg-slate-100 dark:bg-slate-700">
-            <div className="grid min-h-[420px] items-center md:grid-cols-2">
+            <div className="grid min-h-105 items-center md:grid-cols-2">
               <div className="relative z-10 px-6 py-12 sm:px-10 sm:py-16 lg:px-14">
-                <span className="inline-flex items-center gap-2 rounded-full border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-slate-950 dark:text-white">
-                  Discover your style
-                </span>
-                <h1 className="mt-6 max-w-xl text-2xl sm:text-4xl font-black leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
+                <h1 className="mt-6 max-w-xl text-2xl sm:text-4xl md:text-5xl font-black leading-[1.08] tracking-tight lg:text-6xl">
                   Good finds.
                   <br />
                   <span className="text-slate-950 dark:text-white">Better living.</span>
                 </h1>
-                <p className="mt-5 max-w-md text-sm sm:text-base leading-7 text-slate-600 dark:text-slate-300 sm:text-lg">
-                  Discover everyday essentials, thoughtful design, and things
-                  you will love — all in one place.
-                </p>
                 <a
                   href="#products"
                   className="mt-8 inline-flex items-center gap-3 rounded-full bg-violet-700 dark:bg-violet-600 px-6 py-3.5 text-xs sm:text-sm font-bold text-white transition hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-violet-700"
                 >
                   Explore the collection <ArrowRight size={18} />
                 </a>
-                <div className="mt-8 flex flex-wrap items-center gap-4 text-xs font-medium text-slate-500 dark:text-slate-400 sm:gap-6">
-                  <span>✦ Curated finds</span>
-                  <span>✦ Everyday essentials</span>
-                </div>
               </div>
 
-              <div className="relative min-h-[260px] md:h-full">
+              <div className="relative min-h-65 md:h-full">
                 <img
                   src="/assets/images/hero/shopora-hero.jpg"
                   alt="Beautiful modern retail store"
                   className="absolute inset-0 h-full w-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-slate-100 via-slate-100/20 to-transparent md:bg-gradient-to-r md:from-slate-100/30 md:via-transparent md:to-transparent" />
+                <div className="absolute inset-0 bg-linear-to-r from-slate-100 via-slate-100/20 to-transparent md:bg-linear-to-r md:from-slate-100/30 md:via-transparent md:to-transparent" />
                 <div className="absolute bottom-5 right-5 rounded-2xl bg-white dark:bg-slate-800/95 p-4 shadow-lg backdrop-blur sm:bottom-8 sm:right-8">
                   <p className="text-xs text-slate-500 dark:text-slate-400">Your everyday destination</p>
                   <p className="mt-1 text-base sm:text-lg font-bold">Find your something.</p>
@@ -280,10 +267,7 @@ function HomePage() {
         <section id="categories" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
           <div className="mb-7 flex items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-950 dark:text-white">
-                Browse your way
-              </p>
-              <h2 className="mt-2 text-lg sm:text-2xl font-bold tracking-tight sm:text-3xl">
+              <h2 className="mt-2 text-lg sm:text-2xl font-bold tracking-tight">
                 Shop by category
               </h2>
             </div>
@@ -292,7 +276,7 @@ function HomePage() {
                 setActiveCategory("All");
                 document.getElementById("products")?.scrollIntoView({ behavior: "smooth" });
               }}
-              className="hidden items-center gap-2 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-violet-700 dark:text-violet-400 sm:flex"
+              className="hidden items-center gap-2 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-violet-700 dark:hover:text-violet-400 sm:flex"
             >
               All products <ArrowRight size={16} />
             </button>
@@ -327,15 +311,9 @@ function HomePage() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-950 dark:text-white">
-                  The good stuff
-                </p>
-                <h2 className="mt-2 text-lg sm:text-2xl font-bold tracking-tight sm:text-3xl">
+                <h2 className="mt-2 text-lg sm:text-2xl font-bold tracking-tight">
                   {search ? "Search results" : activeCategory === "All" ? "Featured products" : activeCategory}
                 </h2>
-                <p className="mt-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                  Thoughtful picks for everyday life.
-                </p>
               </div>
 
               <div className="flex flex-wrap gap-2">
@@ -362,7 +340,7 @@ function HomePage() {
                     <img
                       src={getImageUrl(product.imageUrl) || "/assets/images/products/headphones.jpg"}
                       alt={product.name}
-                      className="aspect-[4/4.5] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                      className="aspect-4/4.5 w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                     />
                     {product.badge && (
                       <span className="absolute left-2 top-2 rounded-full bg-white dark:bg-slate-800 px-2.5 py-1 text-[9px] font-bold tracking-wide sm:left-3 sm:top-3 sm:text-[10px]">
@@ -381,7 +359,7 @@ function HomePage() {
                     </button>
                     <button
                       onClick={() => addToCart(product)}
-                      className="absolute bottom-3 left-3 right-3 flex items-center justify-center gap-2 rounded-full bg-white dark:bg-slate-800 py-3 text-xs font-bold shadow-sm transition hover:bg-violet-700 dark:bg-violet-600 hover:text-white sm:translate-y-16 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100"
+                      className="absolute bottom-3 left-3 right-3 flex items-center justify-center gap-2 rounded-full bg-white dark:bg-slate-800 py-3 text-xs font-bold shadow-sm transition hover:bg-violet-700 dark:hover:bg-violet-600 hover:text-white sm:translate-y-16 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100"
                     >
                       <ShoppingBag size={15} /> Add to bag
                     </button>
@@ -390,13 +368,12 @@ function HomePage() {
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                       {product.category?.name}
                     </p>
-                    <h3 className="mt-1 line-clamp-2 min-h-10 text-xs sm:text-sm font-semibold leading-5 sm:text-[15px]">
+                    <h3 className="mt-1 line-clamp-2 min-h-10 text-xs sm:text-sm font-semibold leading-5">
                       {product.name}
                     </h3>
                     <div className="mt-2 flex items-center gap-1">
                       <Star size={13} className="fill-slate-700 text-slate-700 dark:text-slate-200" />
                       <span className="text-xs font-semibold">{product.rating}</span>
-                      <span className="text-xs text-slate-400 dark:text-slate-500">(Customer rating)</span>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <span className="text-xs sm:text-sm font-bold">{money(Number(product.price))}</span>
@@ -408,7 +385,7 @@ function HomePage() {
                     </div>
                     <button
                       onClick={() => addToCart(product)}
-                      className="mt-3 w-full rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2.5 text-xs font-semibold transition hover:border-slate-950 hover:bg-violet-700 dark:bg-violet-600 hover:text-white sm:hidden"
+                      className="mt-3 w-full rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2.5 text-xs font-semibold transition hover:border-slate-950 hover:bg-violet-700 dark:hover:bg-violet-600 hover:text-white sm:hidden"
                     >
                       Add to bag
                     </button>
@@ -459,8 +436,8 @@ function HomePage() {
 
       <footer className="bg-slate-950 text-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-9 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <a href="#home" className="text-lg sm:text-2xl font-black tracking-tight">
-            shopora<span className="text-slate-950 dark:text-white">.</span>
+          <a href="#home" className="flex items-center" aria-label="Shopora home">
+            <img src="/assets/icons/shoporalogo.jpeg" alt="Shopora" className="h-9 w-9 sm:h-10 sm:w-10" />
           </a>
           <p className="text-xs sm:text-sm text-slate-400 dark:text-slate-500">
             Find your something. © {new Date().getFullYear()} Shopora.
@@ -478,8 +455,8 @@ function HomePage() {
 
       {/* Cart Header */}
       <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-5">
-        <a href="#home" className="text-lg sm:text-2xl font-black tracking-tight">
-          shopora<span className="text-slate-400 dark:text-slate-500">.</span>
+        <a href="#home" className="flex items-center" aria-label="Shopora home">
+          <img src="/assets/icons/shoporalogo.jpeg" alt="Shopora" className="h-9 w-9 sm:h-10 sm:w-10" />
         </a>
 
         <button
@@ -497,7 +474,7 @@ function HomePage() {
           Your selection
         </p>
 
-        <h1 className="mt-2 text-xl sm:text-3xl font-bold tracking-tight sm:text-4xl">
+        <h1 className="mt-2 text-xl sm:text-3xl font-bold tracking-tight">
           Shopping Cart
         </h1>
 
@@ -507,7 +484,7 @@ function HomePage() {
       </div>
 
       {cart.length === 0 ? (
-        <div className="flex min-h-[400px] flex-col items-center justify-center rounded-3xl border border-slate-200 dark:border-slate-700 px-5 text-center">
+        <div className="flex min-h-100 flex-col items-center justify-center rounded-3xl border border-slate-200 dark:border-slate-700 px-5 text-center">
           <div className="flex h-20 w-20 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-700">
             <ShoppingBag size={34} className="text-slate-400 dark:text-slate-500" />
           </div>
@@ -616,7 +593,7 @@ function HomePage() {
                   <div className="flex justify-end sm:justify-center">
                     <button
                       onClick={() => removeFromCart(item.id)}
-                      className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 dark:text-slate-500 transition hover:bg-red-50 dark:bg-red-900/30 hover:text-red-600 dark:text-red-400"
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 dark:text-slate-500 transition hover:bg-red-50 dark:bg-red-900/30 hover:text-red-600 dark:hover:text-red-400"
                       aria-label={`Remove ${item.name}`}
                     >
                       <Trash2 size={16} />
@@ -688,7 +665,7 @@ function HomePage() {
 
             <button
               onClick={() => setCartOpen(false)}
-              className="mt-3 w-full py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 transition hover:text-violet-700 dark:text-violet-400"
+              className="mt-3 w-full py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 transition hover:text-violet-700 dark:hover:text-violet-400"
             >
               Continue shopping
             </button>

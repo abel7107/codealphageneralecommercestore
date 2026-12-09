@@ -16,14 +16,50 @@ import customerRoutes from "./routes/customerRoutes.js";
 import adminAnalyticsRoutes from "./routes/adminAnalyticsRoutes.js";
 import settingsRoutes from "./routes/settingsRoutes.js";
 
+const DEFAULT_CORS_ORIGIN = "http://localhost:5173";
+
+export function getAllowedOrigins(
+  value = process.env.CORS_ORIGIN,
+  { allowWildcard = process.env.NODE_ENV !== "production" } = {}
+) {
+  const configured = typeof value === "string" ? value.trim() : "";
+  const origins = (configured || DEFAULT_CORS_ORIGIN)
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  if (!allowWildcard && origins.includes("*")) {
+    throw new Error(
+      "CORS_ORIGIN cannot contain * when NODE_ENV=production; list explicit frontend origins instead"
+    );
+  }
+
+  return origins.length > 0 ? origins : [DEFAULT_CORS_ORIGIN];
+}
+
+function corsOrigin(origin, callback) {
+  if (!origin) {
+    return callback(null, true);
+  }
+
+  const allowedOrigins = getAllowedOrigins();
+
+  if (allowedOrigins.includes("*") || allowedOrigins.includes(origin)) {
+    return callback(null, true);
+  }
+
+  return callback(null, false);
+}
+
 export function createApp(prisma) {
   const app = express();
 
   app.use(
     cors({
-      origin: "http://localhost:5173",
+      origin: corsOrigin,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
       allowedHeaders: ["Content-Type", "Authorization"],
+      optionsSuccessStatus: 204,
     })
   );
 

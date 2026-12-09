@@ -3,7 +3,7 @@ import AdminLayout from "./layouts/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import { useState, useEffect } from "react";
 import { useCart } from "./context/CartContext";
-import { getImageUrl } from "./services/api";
+import { API_URL, getImageUrl } from "./services/api";
 import { useAuth } from "./context/AuthContext";
 import { useTheme } from "./context/ThemeContext";
 import { useToast } from "./context/ToastContext";
@@ -69,10 +69,9 @@ function HomePage() {
   useEffect(() => {
     (async () => {
       try {
-        const api = import.meta.env.VITE_API_URL || "http://localhost:5000";
         const [productsRes, categoriesRes] = await Promise.all([
-          fetch(`${api}/api/products?limit=100`).then((r) => r.json()),
-          fetch(`${api}/api/categories`).then((r) => r.json()),
+          fetch(`${API_URL}/api/products?limit=100`).then((r) => r.json()),
+          fetch(`${API_URL}/api/categories`).then((r) => r.json()),
         ]);
         setProducts(productsRes.data || []);
         setCategories(categoriesRes.data || []);

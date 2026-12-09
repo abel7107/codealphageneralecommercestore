@@ -1,0 +1,12 @@
+node_modules
+src/generated
+uploads
+.env
+.env.*
+!.env.example
+npm-debug.log*
+.git
+.gitignore
+tests
+Dockerfile
+.dockerignore

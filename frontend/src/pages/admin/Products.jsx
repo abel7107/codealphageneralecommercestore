@@ -13,7 +13,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 
-import { apiRequest, getImageUrl } from "../../services/api";
+import { API_URL, apiRequest, getImageUrl } from "../../services/api";
 import PageHeader from "../../components/admin/PageHeader";
 import StatusBadge from "../../components/admin/StatusBadge";
 import { useToast } from "../../context/ToastContext";
@@ -196,12 +196,11 @@ export default function Products() {
 
     try {
       if (imageFile) {
-        const api = import.meta.env.VITE_API_URL || "http://localhost:5000";
         const token = localStorage.getItem("shopora_token");
         const formData = new FormData();
         formData.append("image", imageFile);
 
-        const uploadResponse = await fetch(`${api}/api/uploads/product-image`, {
+        const uploadResponse = await fetch(`${API_URL}/api/uploads/product-image`, {
           method: "POST",
           headers: token ? { Authorization: `Bearer ${token}` } : {},
           body: formData,

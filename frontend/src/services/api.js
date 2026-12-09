@@ -1,5 +1,18 @@
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const configuredApiUrl =
+  typeof import.meta.env.VITE_API_URL === "string"
+    ? import.meta.env.VITE_API_URL.trim()
+    : "";
+
+if (!configuredApiUrl && import.meta.env.PROD) {
+  throw new Error(
+    "VITE_API_URL is required for production builds. Use an absolute API URL or \"/\" for same-origin deployments."
+  );
+}
+
+export const API_URL = (
+  configuredApiUrl || (import.meta.env.DEV ? "http://localhost:5000" : "")
+).replace(/\/+$/, "");
 
 export async function apiRequest(endpoint, options = {}) {
   const token = localStorage.getItem("shopora_token");
@@ -42,6 +55,5 @@ export async function apiRequest(endpoint, options = {}) {
 export function getImageUrl(path) {
   if (!path) return null;
   if (/^https?:\/\//i.test(path)) return path;
-  const base = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/$/, "");
-  return `${base}${path.startsWith("/") ? path : `/${path}`}`;
+  return `${API_URL}${path.startsWith("/") ? path : `/${path}`}`;
 }

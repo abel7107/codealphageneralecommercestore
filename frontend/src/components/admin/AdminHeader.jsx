@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Bell, Settings, LogOut, UserRound, ChevronDown, Sun, Moon } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
@@ -34,11 +34,16 @@ export default function AdminHeader({ title, description, onMenuClick }) {
               <line x1="3" y1="18" x2="21" y2="18" />
             </svg>
           </button>
-          <div className="min-w-0">
-            <h2 className="truncate text-sm sm:text-base font-bold text-slate-900 dark:text-white sm:text-lg">{title || "Admin workspace"}</h2>
-            {description && (
-              <p className="hidden truncate text-xs text-slate-500 dark:text-slate-400 sm:block">{description}</p>
-            )}
+          <div className="flex min-w-0 items-center gap-2">
+            <Link to="/admin" aria-label="Shopora home">
+              <img src="/assets/icons/shoporalogo.jpeg" alt="Shopora" className="h-8 w-8 shrink-0" />
+            </Link>
+            <div className="min-w-0">
+              <h2 className="truncate text-sm sm:text-base font-bold text-slate-900 dark:text-white">{title || "Admin workspace"}</h2>
+              {description && (
+                <p className="hidden truncate text-xs text-slate-500 dark:text-slate-400 sm:block">{description}</p>
+              )}
+            </div>
           </div>
         </div>
 

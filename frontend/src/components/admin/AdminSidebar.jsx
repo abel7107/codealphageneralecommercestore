@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import {
   LayoutDashboard,
   Package,
@@ -9,7 +9,6 @@ import {
   Settings,
   Bell,
   UserRound,
-  Store,
   ChevronLeft,
   ChevronRight,
   X,
@@ -61,9 +60,9 @@ export default function AdminSidebar({ open, onClose, collapsed, onToggleCollaps
         {/* Brand */}
         <div className="flex h-14 items-center justify-between border-b border-slate-100 dark:border-slate-700 px-3">
           <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-700 dark:bg-violet-600 text-white">
-              <Store size={18} />
-            </div>
+            <Link to="/admin" aria-label="Shopora home" className="flex h-9 w-9 shrink-0 items-center justify-center">
+              <img src="/assets/icons/shoporalogo.jpeg" alt="Shopora" className="h-9 w-9 shrink-0" />
+            </Link>
             {!collapsed && (
               <div className="min-w-0">
                 <h1 className="truncate text-sm sm:text-base font-black tracking-tight text-slate-900 dark:text-white">shopora.</h1>

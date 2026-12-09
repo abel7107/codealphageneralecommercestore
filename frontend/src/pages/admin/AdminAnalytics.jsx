@@ -73,7 +73,6 @@ export default function AdminAnalytics() {
       <PageHeader
         eyebrow="Store insights"
         title="Analytics"
-        description="Track revenue, orders, and product performance."
         actions={
           <select
             value={range}

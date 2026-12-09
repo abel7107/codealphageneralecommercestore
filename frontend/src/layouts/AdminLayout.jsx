@@ -23,7 +23,6 @@ export default function AdminLayout() {
       >
         <AdminHeader
           title="Admin workspace"
-          description="Manage your Shopora store"
           onMenuClick={() => setSidebarOpen(true)}
         />
         <main className="flex-1 overflow-y-auto px-4 py-5 sm:px-5 sm:py-6">

@@ -80,9 +80,7 @@ export default function Settings() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Store configuration"
         title="Settings"
-        description="Manage your store information and preferences."
       />
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 shadow-sm">

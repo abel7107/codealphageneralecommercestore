@@ -76,9 +76,7 @@ export default function Categories() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Store management"
         title="Categories"
-        description="Organize your product catalog into categories."
       />
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row">

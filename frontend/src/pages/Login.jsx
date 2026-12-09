@@ -100,7 +100,7 @@ export default function Login() {
 
         <Link
           to="/"
-          className="mt-3 block text-center text-xs text-slate-500 dark:text-slate-400 hover:text-violet-700 dark:text-violet-400"
+          className="mt-3 block text-center text-xs text-slate-500 dark:text-slate-400 hover:text-violet-700 dark:hover:text-violet-400"
         >
           ← Back to Shopora
         </Link>

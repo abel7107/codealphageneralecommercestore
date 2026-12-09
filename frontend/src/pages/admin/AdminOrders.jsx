@@ -132,9 +132,7 @@ export default function AdminOrders() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Store management"
         title="Orders"
-        description="Manage, track, and process customer orders."
       />
 
       {/* Filters */}
@@ -254,7 +252,7 @@ export default function AdminOrders() {
                     <td className="px-5 py-3 text-right">
                       <button
                         onClick={() => openDetails(order.id)}
-                        className="rounded-lg p-2 text-slate-500 dark:text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-violet-700 dark:text-violet-400"
+                        className="rounded-lg p-2 text-slate-500 dark:text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-violet-700 dark:hover:text-violet-400"
                         title="View details"
                       >
                         <Eye size={18} />

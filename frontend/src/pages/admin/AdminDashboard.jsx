@@ -34,10 +34,10 @@ export default function AdminDashboard() {
   const summary = data?.summary;
 
   const statsCards = [
-    { title: "Total Revenue", value: loading ? "…" : money(summary?.totalRevenue ?? 0), description: "Non-cancelled order totals", Icon: Wallet, accent: "purple" },
-    { title: "Total Orders", value: loading ? "…" : summary?.totalOrders ?? 0, description: "Orders received", Icon: ShoppingCart, accent: "blue" },
-    { title: "Total Customers", value: loading ? "…" : summary?.totalCustomers ?? 0, description: "Registered customers", Icon: Users, accent: "green" },
-    { title: "Total Products", value: loading ? "…" : summary?.totalProducts ?? 0, description: "Active products", Icon: Package, accent: "amber" },
+    { title: "Total Revenue", value: loading ? "…" : money(summary?.totalRevenue ?? 0), Icon: Wallet, accent: "purple" },
+    { title: "Total Orders", value: loading ? "…" : summary?.totalOrders ?? 0, Icon: ShoppingCart, accent: "blue" },
+    { title: "Total Customers", value: loading ? "…" : summary?.totalCustomers ?? 0, Icon: Users, accent: "green" },
+    { title: "Total Products", value: loading ? "…" : summary?.totalProducts ?? 0, Icon: Package, accent: "amber" },
   ];
 
   return (
@@ -45,7 +45,6 @@ export default function AdminDashboard() {
       <PageHeader
         eyebrow="Overview"
         title="Dashboard"
-        description="Welcome back! Here's what's happening with your store today."
       />
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -59,21 +58,18 @@ export default function AdminDashboard() {
         <StatCard
           title="Pending Orders"
           value={loading ? "…" : summary?.pendingOrders ?? 0}
-          description="Awaiting processing"
           Icon={Clock}
           accent="amber"
         />
         <StatCard
           title="Completed Orders"
           value={loading ? "…" : summary?.completedOrders ?? 0}
-          description="Delivered orders"
           Icon={TrendingUp}
           accent="green"
         />
         <StatCard
           title="Low Stock"
           value={loading ? "…" : summary?.lowStockProducts ?? 0}
-          description="Products below 5 units"
           Icon={Package}
           accent="purple"
         />
@@ -84,7 +80,7 @@ export default function AdminDashboard() {
         <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 shadow-sm lg:col-span-2">
           <div className="flex items-center justify-between">
             <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Recent orders</h2>
-            <a href="/admin/orders" className="text-xs sm:text-sm font-semibold text-violet-700 dark:text-violet-400 hover:text-violet-800 dark:text-violet-300">
+            <a href="/admin/orders" className="text-xs sm:text-sm font-semibold text-violet-700 dark:text-violet-400 hover:text-violet-800 dark:hover:text-violet-300">
               View all
             </a>
           </div>

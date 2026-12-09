@@ -281,9 +281,7 @@ export default function Products() {
     <div className="space-y-7">
       {/* Page heading */}
       <PageHeader
-        eyebrow="Store management"
         title="Products"
-        description="Manage your store inventory, prices, and product information."
         actions={
           <button
             onClick={openCreateModal}
@@ -477,7 +475,7 @@ export default function Products() {
                         <button
                           onClick={() => openEditModal(product)}
                           title="Edit product"
-                          className="rounded-lg p-2 text-slate-500 dark:text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-violet-700 dark:text-violet-400"
+                          className="rounded-lg p-2 text-slate-500 dark:text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-violet-700 dark:hover:text-violet-400"
                         >
                           <Pencil size={18} />
                         </button>

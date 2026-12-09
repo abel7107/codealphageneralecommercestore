@@ -82,9 +82,7 @@ export default function AdminCustomers() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Store management"
         title="Customers"
-        description="View and manage your customer base."
       />
 
       <section className="grid gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm md:grid-cols-3">
@@ -158,7 +156,7 @@ export default function AdminCustomers() {
                     <td className="px-5 py-3 text-right">
                       <button
                         onClick={() => openDetails(customer.id)}
-                        className="rounded-lg p-2 text-slate-500 dark:text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-950 dark:text-white"
+                        className="rounded-lg p-2 text-slate-500 dark:text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-950 dark:hover:text-white"
                         title="View details"
                       >
                         <Eye size={18} />

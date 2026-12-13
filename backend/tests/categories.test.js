@@ -10,19 +10,29 @@ process.env.JWT_SECRET =
 describe("Shopora category security", () => {
   let app;
   let prisma;
+  let dbUser;
 
   function makeToken(role) {
+    dbUser.role = role;
+
     return jwt.sign(
-      { userId: 1, role },
+      { userId: dbUser.id, role, tokenVersion: dbUser.tokenVersion },
       process.env.JWT_SECRET,
       { algorithm: "HS256", expiresIn: "5m" }
     );
   }
 
   beforeEach(() => {
+    dbUser = {
+      id: 1,
+      role: "CUSTOMER",
+      isActive: true,
+      tokenVersion: 0,
+    };
+
     prisma = {
       user: {
-        findUnique: vi.fn(),
+        findUnique: vi.fn(async () => dbUser),
         create: vi.fn(),
       },
       product: {

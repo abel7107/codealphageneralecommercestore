@@ -59,8 +59,16 @@ export function AuthProvider({ children }) {
     });
   }
 
-  // Logout customer.
+  // Logout customer and revoke the current token server-side.
+  // Local state is always cleared, even if this best-effort revocation request
+  // fails. In that case the JWT remains valid server-side until it expires or
+  // another revocation event (password reset, role/status change, logout
+  // elsewhere) increments the account's token version.
   function logout() {
+    if (localStorage.getItem("shopora_token")) {
+      apiRequest("/api/auth/logout", { method: "POST" }).catch(() => {});
+    }
+
     localStorage.removeItem("shopora_token");
     setUser(null);
   }

@@ -1,6 +1,7 @@
 
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 import productRoutes from "./routes/productRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import {
@@ -54,6 +55,16 @@ function corsOrigin(origin, callback) {
 export function createApp(prisma) {
   const app = express();
 
+  app.locals.prisma = prisma;
+
+  // Apply HTTP security headers.
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: {
+        policy: "cross-origin",
+      },
+    })
+  );
   app.use(
     cors({
       origin: corsOrigin,

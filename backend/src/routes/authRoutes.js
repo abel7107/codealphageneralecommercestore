@@ -23,11 +23,15 @@ export default function authRoutes(prisma) {
     }
 
     return jwt.sign(
-      { userId: user.id, role: user.role },
+      {
+        userId: user.id,
+        role: user.role,
+        tokenVersion: user.tokenVersion ?? 0,
+      },
       process.env.JWT_SECRET,
       {
         algorithm: "HS256",
-         expiresIn: "7d",
+        expiresIn: "7d",
       }
     );
   }
@@ -152,6 +156,28 @@ export default function authRoutes(prisma) {
       return res.status(500).json({
         success: false,
         message: "Unable to log in",
+      });
+    }
+  });
+
+  // POST /api/auth/logout
+  // Incrementing the token version revokes every token issued to this account.
+  router.post("/logout", authenticateToken, async (req, res) => {
+    try {
+      await prisma.user.update({
+        where: { id: req.user.id },
+        data: { tokenVersion: { increment: 1 } },
+      });
+
+      return res.json({
+        success: true,
+        message: "Logged out successfully",
+      });
+    } catch (error) {
+      console.error("Logout failed:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Unable to log out",
       });
     }
   });

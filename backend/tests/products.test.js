@@ -10,6 +10,7 @@ process.env.JWT_SECRET =
 describe("Shopora product API", () => {
   let app;
   let prisma;
+  let dbUser;
 
   const sampleProduct = {
     id: 1,
@@ -24,17 +25,26 @@ describe("Shopora product API", () => {
   };
 
   function makeToken(role) {
+    dbUser.role = role;
+
     return jwt.sign(
-      { userId: 1, role },
+      { userId: dbUser.id, role, tokenVersion: dbUser.tokenVersion },
       process.env.JWT_SECRET,
       { algorithm: "HS256", expiresIn: "5m" }
     );
   }
 
   beforeEach(() => {
+    dbUser = {
+      id: 1,
+      role: "CUSTOMER",
+      isActive: true,
+      tokenVersion: 0,
+    };
+
     prisma = {
       user: {
-        findUnique: vi.fn(),
+        findUnique: vi.fn(async () => dbUser),
         create: vi.fn(),
       },
       product: {
@@ -63,6 +73,44 @@ describe("Shopora product API", () => {
     expect(response.body.data).toHaveLength(1);
     expect(prisma.product.findMany).toHaveBeenCalledOnce();
     expect(prisma.product.count).toHaveBeenCalledOnce();
+  });
+
+  it("rejects unauthenticated users requesting inactive products", async () => {
+    const response = await request(app)
+      .get("/api/products?includeInactive=true");
+
+    expect(response.status).toBe(401);
+    expect(prisma.product.findMany).not.toHaveBeenCalled();
+    expect(prisma.product.count).not.toHaveBeenCalled();
+  });
+
+  it("prevents customers from requesting inactive products", async () => {
+    const token = makeToken("CUSTOMER");
+
+    const response = await request(app)
+      .get("/api/products?includeInactive=true")
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(403);
+    expect(prisma.product.findMany).not.toHaveBeenCalled();
+    expect(prisma.product.count).not.toHaveBeenCalled();
+  });
+
+  it("allows admins to request inactive products", async () => {
+    const token = makeToken("ADMIN");
+
+    const response = await request(app)
+      .get("/api/products?includeInactive=true")
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+
+    expect(prisma.product.findMany).toHaveBeenCalledOnce();
+    expect(prisma.product.count).toHaveBeenCalledOnce();
+
+    expect(prisma.product.findMany.mock.calls[0][0].where).toEqual({});
+    expect(prisma.product.count.mock.calls[0][0].where).toEqual({});
   });
 
   it("rejects invalid pagination parameters", async () => {

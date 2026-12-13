@@ -24,6 +24,7 @@ describe("Shopora authentication", () => {
       passwordHash,
       role: "CUSTOMER",
       isActive: true,
+      tokenVersion: 0,
       createdAt: new Date(),
     };
 
@@ -114,6 +115,7 @@ describe("Shopora authentication", () => {
 
     expect(decoded.userId).toBe(testUser.id);
     expect(decoded.role).toBe("CUSTOMER");
+    expect(decoded.tokenVersion).toBe(0);
   });
 
   it("rejects an incorrect password", async () => {

@@ -7,9 +7,18 @@ import { Router } from "express";
 export default function productRoutes(prisma) {
   const router = Router();
 
-  
+  const requireAdminForInactiveProducts = (req, res, next) => {
+    if (req.query.includeInactive !== "true") {
+      return next();
+    }
+
+    return authenticateToken(req, res, () =>
+      requireAdmin(req, res, next)
+    );
+  };
+
   // GET /api/products — search, filter, sort, and paginate
-  router.get("/", async (req, res) => {
+  router.get("/", requireAdminForInactiveProducts, async (req, res) => {
     try {
       const search =
         typeof req.query.search === "string"

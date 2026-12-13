@@ -46,7 +46,10 @@ try {
 
   await prisma.user.update({
     where: { email },
-    data: { passwordHash },
+    data: {
+      passwordHash,
+      tokenVersion: { increment: 1 },
+    },
   });
 
   console.log("Admin password successfully updated!");

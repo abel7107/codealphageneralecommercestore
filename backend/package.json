@@ -10,6 +10,8 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:integration": "node scripts/run-integration-tests.js",
+    "prisma:validate": "prisma validate",
     "build": "prisma generate && node --check src/server.js",
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",

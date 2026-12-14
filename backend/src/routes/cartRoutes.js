@@ -273,6 +273,132 @@ export default function cartRoutes(prisma) {
     }
   });
 
+  // POST /api/cart/reconcile — remove only the quantities that an order
+  // purchased, leaving any items added after checkout untouched.
+  router.post("/reconcile", async (req, res) => {
+    const orderNumber =
+      typeof req.body?.orderNumber === "string"
+        ? req.body.orderNumber.trim()
+        : "";
+
+    if (!orderNumber) {
+      return res.status(400).json({
+        success: false,
+        message: "Order number is required",
+      });
+    }
+
+    try {
+      const result = await prisma.$transaction(async (tx) => {
+        const order = await tx.order.findFirst({
+          where: {
+            orderNumber,
+            userId: req.user.id,
+          },
+          include: {
+            items: {
+              select: {
+                productId: true,
+                quantity: true,
+              },
+            },
+          },
+        });
+
+        if (!order) {
+          const error = new Error("Order not found");
+          error.status = 404;
+          throw error;
+        }
+
+        if (order.cartClearedAt) {
+          return { alreadyReconciled: true };
+        }
+
+        // Claim the reconciliation so concurrent or repeated requests are
+        // safe no-ops. The claim is rolled back if cart cleanup fails.
+        const claim = await tx.order.updateMany({
+          where: {
+            id: order.id,
+            cartClearedAt: null,
+          },
+          data: {
+            cartClearedAt: new Date(),
+          },
+        });
+
+        if (claim.count !== 1) {
+          return { alreadyReconciled: true };
+        }
+
+        const purchasedByProduct = new Map();
+
+        for (const item of order.items) {
+          purchasedByProduct.set(
+            item.productId,
+            (purchasedByProduct.get(item.productId) ?? 0) + item.quantity
+          );
+        }
+
+        const cart = await tx.cart.findUnique({
+          where: { userId: req.user.id },
+          include: { items: true },
+        });
+
+        if (cart) {
+          for (const cartItem of cart.items) {
+            const purchasedQuantity = purchasedByProduct.get(
+              cartItem.productId
+            );
+
+            if (!purchasedQuantity) continue;
+
+            const remainingQuantity = cartItem.quantity - purchasedQuantity;
+
+            if (remainingQuantity <= 0) {
+              await tx.cartItem.deleteMany({
+                where: {
+                  id: cartItem.id,
+                  cartId: cart.id,
+                },
+              });
+            } else {
+              await tx.cartItem.updateMany({
+                where: {
+                  id: cartItem.id,
+                  cartId: cart.id,
+                },
+                data: {
+                  quantity: remainingQuantity,
+                },
+              });
+            }
+          }
+        }
+
+        return { alreadyReconciled: false };
+      });
+
+      return res.json({
+        success: true,
+        data: result,
+      });
+    } catch (error) {
+      if (error.status) {
+        return res.status(error.status).json({
+          success: false,
+          message: error.message,
+        });
+      }
+
+      console.error("Reconcile cart after order failed:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Unable to clear purchased items from cart",
+      });
+    }
+  });
+
   // DELETE /api/cart — empty the current user's cart.
   router.delete("/", async (req, res) => {
     try {

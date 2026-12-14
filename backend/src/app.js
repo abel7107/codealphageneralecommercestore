@@ -69,7 +69,11 @@ export function createApp(prisma) {
     cors({
       origin: corsOrigin,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-      allowedHeaders: ["Content-Type", "Authorization"],
+      allowedHeaders: [
+        "Content-Type",
+        "Authorization",
+        "Idempotency-Key",
+      ],
       optionsSuccessStatus: 204,
     })
   );

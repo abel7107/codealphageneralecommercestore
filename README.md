@@ -102,18 +102,53 @@ Production checks:
 - Do not expose the PostgreSQL or API containers publicly; only nginx needs a public port.
 - Use URL-safe PostgreSQL credentials, because `POSTGRES_PASSWORD` is interpolated into `DATABASE_URL`.
 
+## Testing
+
+Backend unit tests use mocked Prisma and never touch a database. Frontend tests cover checkout recovery session scoping:
+
+```bash
+cd backend
+npm test
+
+cd ../frontend
+npm test
+```
+
+Concurrency and cart-recovery integration tests use a dedicated real PostgreSQL database. The database name must contain `test`; the runner refuses to run against `shopora_db`.
+
+```bash
+# Create the isolated test database (Linux Mint / PostgreSQL 16)
+sudo -u postgres psql -c "CREATE DATABASE shopora_test_db OWNER shopora_user;"
+# If the role does not exist yet:
+# sudo -u postgres psql -c "CREATE USER shopora_user WITH PASSWORD 'change-me' CREATEDB;"
+
+cd backend
+cp .env.test.example .env.test
+# Edit .env.test with the real local password/connection string
+npm run test:integration
+```
+
+`npm run test:integration` loads `.env.test`, applies all Prisma migrations to `TEST_DATABASE_URL`, and runs the tests in `backend/tests/integration`. To clean up the test database:
+
+```bash
+sudo -u postgres psql -c "DROP DATABASE shopora_test_db;"
+```
+
 ## Useful commands
 
 ```bash
 # Backend
 cd backend
 npm test
+npm run test:integration
+npm run prisma:validate
 npm run build
 npm run migrate:deploy
 npm run start:prod
 
 # Frontend
 cd frontend
+npm test
 npm run lint
 VITE_API_URL=/ npm run build
 ```

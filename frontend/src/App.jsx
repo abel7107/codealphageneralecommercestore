@@ -106,21 +106,35 @@ function HomePage() {
     return matchesSearch && matchesCategory;
   });
 
-  function addToCart(product) {
-    addToCartCtx(product, 1);
-    toast.success(`${product.name} added to your bag.`);
+  async function addToCart(product) {
+    try {
+      await addToCartCtx(product, 1);
+      toast.success(`${product.name} added to your bag.`);
+    } catch (error) {
+      toast.error(error.message || "Unable to add product to your bag.");
+    }
   }
 
-  function changeQuantity(id, amount) {
+  async function changeQuantity(id, amount) {
     const item = cart.find((i) => i.id === id);
     if (!item) return;
-    updateQuantity(id, Math.max(1, item.quantity + amount));
+
+    try {
+      await updateQuantity(id, Math.max(1, item.quantity + amount));
+    } catch (error) {
+      toast.error(error.message || "Unable to update cart quantity.");
+    }
   }
 
-  function removeFromCart(id) {
+  async function removeFromCart(id) {
     const item = cart.find((i) => i.id === id);
-    removeItem(id);
-    if (item) toast.info(`${item.name} removed from your bag.`);
+
+    try {
+      await removeItem(id);
+      if (item) toast.info(`${item.name} removed from your bag.`);
+    } catch (error) {
+      toast.error(error.message || "Unable to remove product from your bag.");
+    }
   }
 
   function continueShopping() {

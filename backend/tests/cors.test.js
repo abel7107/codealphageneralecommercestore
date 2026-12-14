@@ -61,6 +61,24 @@ describe("Shopora CORS configuration", () => {
     );
   });
 
+  it("allows the Idempotency-Key header in preflight requests", async () => {
+    process.env.CORS_ORIGIN = "https://shop.example.com";
+
+    const response = await request(createApp({}))
+      .options("/api/orders")
+      .set("Origin", "https://shop.example.com")
+      .set("Access-Control-Request-Method", "POST")
+      .set(
+        "Access-Control-Request-Headers",
+        "content-type,idempotency-key"
+      );
+
+    expect(response.status).toBe(204);
+    expect(
+      response.headers["access-control-allow-headers"]
+    ).toContain("Idempotency-Key");
+  });
+
   it("does not return CORS headers for an unconfigured origin", async () => {
     process.env.CORS_ORIGIN = "https://shop.example.com";
 

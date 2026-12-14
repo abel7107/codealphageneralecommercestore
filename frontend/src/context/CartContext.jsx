@@ -1,5 +1,12 @@
+
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+} from "react";
 import { useAuth } from "./AuthContext";
 import { apiRequest } from "../services/api";
 
@@ -37,7 +44,9 @@ export function CartProvider({ children }) {
       setItems(readGuestCart());
       return;
     }
+
     setLoading(true);
+
     try {
       const response = await apiRequest("/api/cart");
       setItems((response.data?.items || []).map(normalizeBackendItem));
@@ -54,22 +63,30 @@ export function CartProvider({ children }) {
         setItems(readGuestCart());
         return;
       }
+
       const guestItems = readGuestCart();
+
       if (guestItems.length > 0) {
         for (const item of guestItems) {
           try {
             await apiRequest("/api/cart/items", {
               method: "POST",
-              body: JSON.stringify({ productId: item.id, quantity: item.quantity }),
+              body: JSON.stringify({
+                productId: item.id,
+                quantity: item.quantity,
+              }),
             });
           } catch {
-            // ignore migration errors
+            // Ignore individual guest-cart migration errors.
           }
         }
+
         localStorage.removeItem(GUEST_CART_KEY);
       }
+
       await refreshCart();
     }
+
     migrate();
   }, [user, refreshCart]);
 
@@ -77,13 +94,21 @@ export function CartProvider({ children }) {
     if (user) {
       await apiRequest("/api/cart/items", {
         method: "POST",
-        body: JSON.stringify({ productId: product.id, quantity }),
+        body: JSON.stringify({
+          productId: product.id,
+          quantity,
+        }),
       });
+
       await refreshCart();
     } else {
       setItems((current) => {
-        const existing = current.find((item) => item.id === product.id);
+        const existing = current.find(
+          (item) => item.id === product.id
+        );
+
         let next;
+
         if (existing) {
           next = current.map((item) =>
             item.id === product.id
@@ -91,8 +116,16 @@ export function CartProvider({ children }) {
               : item
           );
         } else {
-          next = [...current, { ...product, price: Number(product.price), quantity }];
+          next = [
+            ...current,
+            {
+              ...product,
+              price: Number(product.price),
+              quantity,
+            },
+          ];
         }
+
         writeGuestCart(next);
         return next;
       });
@@ -100,18 +133,25 @@ export function CartProvider({ children }) {
   }
 
   async function updateQuantity(productId, quantity) {
-    if (quantity < 1) return removeItem(productId);
+    if (quantity < 1) {
+      return removeItem(productId);
+    }
+
     if (user) {
       await apiRequest(`/api/cart/items/${productId}`, {
         method: "PATCH",
         body: JSON.stringify({ quantity }),
       });
+
       await refreshCart();
     } else {
       setItems((current) => {
         const next = current.map((item) =>
-          item.id === productId ? { ...item, quantity } : item
+          item.id === productId
+            ? { ...item, quantity }
+            : item
         );
+
         writeGuestCart(next);
         return next;
       });
@@ -120,33 +160,60 @@ export function CartProvider({ children }) {
 
   async function removeItem(productId) {
     if (user) {
-      await apiRequest(`/api/cart/items/${productId}`, { method: "DELETE" });
+      await apiRequest(`/api/cart/items/${productId}`, {
+        method: "DELETE",
+      });
+
       await refreshCart();
     } else {
       setItems((current) => {
-        const next = current.filter((item) => item.id !== productId);
+        const next = current.filter(
+          (item) => item.id !== productId
+        );
+
         writeGuestCart(next);
         return next;
       });
     }
   }
 
+  // Propagate backend errors so checkout recovery can retry.
   async function clearCart() {
     if (user) {
-      try {
-        await apiRequest("/api/cart", { method: "DELETE" });
-      } catch {
-        // ignore
-      }
+      await apiRequest("/api/cart", {
+        method: "DELETE",
+      });
     } else {
       localStorage.removeItem(GUEST_CART_KEY);
     }
+
     setItems([]);
   }
 
-  const cartCount = items.reduce((total, item) => total + item.quantity, 0);
+  // Remove only the quantities that belong to the placed order so items added
+  // after checkout are preserved. The backend reconciles idempotently.
+  async function reconcileCartAfterOrder(orderNumber) {
+    if (!user) {
+      await clearCart();
+      return;
+    }
+
+    await apiRequest("/api/cart/reconcile", {
+      method: "POST",
+      body: JSON.stringify({ orderNumber }),
+    });
+
+    await refreshCart();
+  }
+
+  const cartCount = items.reduce(
+    (total, item) => total + item.quantity,
+    0
+  );
+
   const cartTotal = items.reduce(
-    (total, item) => total + Number(item.price) * item.quantity,
+    (total, item) =>
+      total + Number(item.price) * item.quantity,
     0
   );
 
@@ -161,6 +228,7 @@ export function CartProvider({ children }) {
         updateQuantity,
         removeItem,
         clearCart,
+        reconcileCartAfterOrder,
         refreshCart,
       }}
     >
@@ -171,6 +239,10 @@ export function CartProvider({ children }) {
 
 export function useCart() {
   const context = useContext(CartContext);
-  if (!context) throw new Error("useCart must be used inside CartProvider");
+
+  if (!context) {
+    throw new Error("useCart must be used inside CartProvider");
+  }
+
   return context;
 }

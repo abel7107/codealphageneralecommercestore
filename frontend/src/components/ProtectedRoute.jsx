@@ -1,9 +1,15 @@
-
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import SessionUnavailable from "./SessionUnavailable";
+import { SESSION_STATUS, useAuth } from "../context/AuthContext";
 
 export default function ProtectedRoute({ requiredRole }) {
-  const { user, loading } = useAuth();
+  const {
+    user,
+    loading,
+    sessionStatus,
+    retrying,
+    retrySession,
+  } = useAuth();
   const location = useLocation();
 
   // Wait until the existing login session is checked.
@@ -13,6 +19,12 @@ export default function ProtectedRoute({ requiredRole }) {
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Checking access...</p>
       </div>
     );
+  }
+
+  // The token may still be valid, but the session cannot be verified right now.
+  // Do not redirect to login or discard the session; let the user retry.
+  if (sessionStatus === SESSION_STATUS.UNAVAILABLE) {
+    return <SessionUnavailable onRetry={retrySession} retrying={retrying} />;
   }
 
   // User must be logged in.

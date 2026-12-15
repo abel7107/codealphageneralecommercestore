@@ -1,6 +1,6 @@
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, Trash2 } from "lucide-react";
 import PageHeader from "../../components/admin/PageHeader";
-import { useToast } from "../../context/ToastContext";
+import { useToastNotifications } from "../../context/ToastContext";
 
 const icons = {
   success: CheckCircle2,
@@ -17,7 +17,7 @@ const iconColors = {
 };
 
 export default function Notifications() {
-  const { notifications, unreadCount, markRead, markAllRead, clearNotifications } = useToast();
+  const { notifications, unreadCount, markRead, markAllRead, clearNotifications } = useToastNotifications();
 
   return (
     <div className="space-y-5">

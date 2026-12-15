@@ -1,7 +1,7 @@
 
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams, useLocation } from "react-router-dom";
+import { Link, Navigate, useParams, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { apiRequest } from "../services/api";
@@ -134,6 +134,16 @@ export default function OrderConfirmation() {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })}`;
+
+  if (!authLoading && !user) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: { pathname: location.pathname, search: location.search } }}
+      />
+    );
+  }
 
   if (loading) {
     return (

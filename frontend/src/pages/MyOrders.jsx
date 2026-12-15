@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../services/api";
 
 const STATUSES = ["All", "PENDING", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED"];
@@ -24,33 +23,38 @@ function SkeletonRow() {
 }
 
 export default function MyOrders() {
-  const navigate = useNavigate();
   const { user } = useAuth();
-  const toast = useToast();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [page, setPage] = useState(1);
   const pageSize = 5;
 
-  useEffect(() => {
+  const loadOrders = useCallback(async () => {
     if (!user) {
-      navigate("/login", { state: { from: "/orders" }, replace: true });
+      setLoading(false);
       return;
     }
-    (async () => {
-      setLoading(true);
-      try {
-        const response = await apiRequest("/api/orders/my-orders");
-        setOrders(response.data || []);
-      } catch (err) {
-        toast.error(err.message || "Unable to load orders.");
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [user, navigate, toast]);
+
+    setLoading(true);
+    setLoadError("");
+
+    try {
+      const response = await apiRequest("/api/orders/my-orders");
+      setOrders(response.data || []);
+    } catch (err) {
+      setLoadError(err.message || "Unable to load orders.");
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- load orders after session restoration
+    loadOrders();
+  }, [loadOrders]);
 
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => {
@@ -104,6 +108,18 @@ export default function MyOrders() {
       <div className="mt-6 space-y-4">
         {loading ? (
           Array.from({ length: 3 }).map((_, index) => <SkeletonRow key={index} />)
+        ) : loadError ? (
+          <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center dark:border-red-900 dark:bg-red-950/30">
+            <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white">We couldn't load your orders</h2>
+            <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">{loadError}</p>
+            <button
+              type="button"
+              onClick={loadOrders}
+              className="mt-5 rounded-full bg-violet-700 px-6 py-3 text-xs sm:text-sm font-semibold text-white dark:bg-violet-600"
+            >
+              Try again
+            </button>
+          </div>
         ) : pagedOrders.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-10 text-center">
             <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white">No orders found</h2>
@@ -148,7 +164,7 @@ export default function MyOrders() {
         )}
       </div>
 
-      {!loading && filteredOrders.length > pageSize && (
+      {!loading && !loadError && filteredOrders.length > pageSize && (
         <div className="mt-8 flex items-center justify-center gap-3">
           <button
             onClick={() => setPage((current) => Math.max(1, current - 1))}

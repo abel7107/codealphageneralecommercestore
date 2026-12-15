@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Search,
   LoaderCircle,
@@ -9,7 +9,6 @@ import {
 import { apiRequest } from "../../services/api";
 import PageHeader from "../../components/admin/PageHeader";
 import StatusBadge from "../../components/admin/StatusBadge";
-import { useToast } from "../../context/ToastContext";
 
 function money(value) {
   return `ETB ${Number(value).toLocaleString("en-US", {
@@ -19,9 +18,9 @@ function money(value) {
 }
 
 export default function AdminCustomers() {
-  const toast = useToast();
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -31,11 +30,16 @@ export default function AdminCustomers() {
 
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
+  const [detailsError, setDetailsError] = useState("");
   const [customerOrders, setCustomerOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState("");
+  const detailsRef = useRef(null);
+  const detailsRequestRef = useRef(0);
 
   const fetchCustomers = useCallback(async () => {
     setLoading(true);
+    setLoadError("");
     try {
       const params = new URLSearchParams({
         page: String(page),
@@ -48,35 +52,72 @@ export default function AdminCustomers() {
       setCustomers(response.data || []);
       setTotalPages(response.pagination?.totalPages || 1);
     } catch (err) {
-      toast.error(err.message || "Unable to load customers.");
+      setLoadError(err.message || "Unable to load customers.");
     } finally {
       setLoading(false);
     }
-  }, [page, limit, search, statusFilter, toast]);
+  }, [page, limit, search, statusFilter]);
 
   useEffect(() => {
     fetchCustomers();
   }, [fetchCustomers]);
 
-  async function openDetails(customerId) {
-    setDetailsLoading(true);
+  async function loadCustomerOrders(customerId) {
+    setOrdersLoading(true);
+    setOrdersError("");
+
     try {
-      const response = await apiRequest(`/api/admin/customers/${customerId}`);
-      setSelectedCustomer(response.data);
-      setOrdersLoading(true);
       const ordersResponse = await apiRequest(`/api/admin/customers/${customerId}/orders`);
       setCustomerOrders(ordersResponse.data || []);
     } catch (err) {
-      toast.error(err.message || "Unable to load customer details.");
+      setOrdersError(err.message || "Unable to load customer orders.");
     } finally {
-      setDetailsLoading(false);
       setOrdersLoading(false);
     }
   }
 
+  async function openDetails(customerId) {
+    if (detailsRef.current !== null) return;
+
+    const requestId = detailsRequestRef.current + 1;
+    detailsRequestRef.current = requestId;
+    detailsRef.current = customerId;
+    setSelectedCustomer({
+      id: customerId,
+      name: "",
+      email: "",
+      createdAt: new Date().toISOString(),
+      totalSpending: 0,
+    });
+    setCustomerOrders([]);
+    setDetailsLoading(true);
+    setDetailsError("");
+    setOrdersError("");
+
+    try {
+      const response = await apiRequest(`/api/admin/customers/${customerId}`);
+      if (detailsRequestRef.current !== requestId) return;
+      setSelectedCustomer(response.data);
+      await loadCustomerOrders(customerId);
+    } catch (err) {
+      if (detailsRequestRef.current !== requestId) return;
+      setDetailsError(err.message || "Unable to load customer details.");
+    } finally {
+      if (detailsRequestRef.current === requestId) {
+        detailsRef.current = null;
+        setDetailsLoading(false);
+      }
+    }
+  }
+
   function closeDetails() {
+    detailsRequestRef.current += 1;
+    detailsRef.current = null;
+    setDetailsLoading(false);
     setSelectedCustomer(null);
     setCustomerOrders([]);
+    setDetailsError("");
+    setOrdersError("");
   }
 
   return (
@@ -114,7 +155,19 @@ export default function AdminCustomers() {
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm">
-        {loading ? (
+        {loadError ? (
+          <div className="flex min-h-48 flex-col items-center justify-center px-5 text-center">
+            <p className="font-semibold text-slate-800 dark:text-slate-100">We couldn't load customers</p>
+            <p className="mt-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">{loadError}</p>
+            <button
+              type="button"
+              onClick={fetchCustomers}
+              className="mt-5 rounded-xl bg-violet-700 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white dark:bg-violet-600"
+            >
+              Try again
+            </button>
+          </div>
+        ) : loading ? (
           <div className="flex min-h-48 items-center justify-center gap-3 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
             <LoaderCircle className="animate-spin" size={22} />
             Loading customers...
@@ -156,10 +209,15 @@ export default function AdminCustomers() {
                     <td className="px-5 py-3 text-right">
                       <button
                         onClick={() => openDetails(customer.id)}
-                        className="rounded-lg p-2 text-slate-500 dark:text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-950 dark:hover:text-white"
+                        disabled={detailsLoading}
+                        className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 disabled:opacity-40 dark:text-slate-400 dark:hover:bg-slate-700 hover:text-slate-950 dark:hover:text-white"
                         title="View details"
                       >
-                        <Eye size={18} />
+                        {detailsLoading && selectedCustomer?.id === customer.id ? (
+                          <LoaderCircle size={18} className="animate-spin" />
+                        ) : (
+                          <Eye size={18} />
+                        )}
                       </button>
                     </td>
                   </tr>
@@ -197,8 +255,12 @@ export default function AdminCustomers() {
           <div className="my-auto w-full max-w-4xl rounded-2xl bg-white dark:bg-slate-800 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 px-6 py-5">
               <div>
-                <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white">{selectedCustomer.name}</h2>
-                <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">{selectedCustomer.email}</p>
+                <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white">
+                  {detailsLoading ? "Loading customer details" : selectedCustomer.name}
+                </h2>
+                {!detailsLoading && (
+                  <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">{selectedCustomer.email}</p>
+                )}
               </div>
               <button onClick={closeDetails} className="rounded-lg p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <X size={21} />
@@ -210,6 +272,17 @@ export default function AdminCustomers() {
                 <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
                   <LoaderCircle className="animate-spin" size={20} />
                   Loading details...
+                </div>
+              ) : detailsError ? (
+                <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-center dark:border-red-900 dark:bg-red-950/30">
+                  <p className="text-xs sm:text-sm text-red-700 dark:text-red-300">{detailsError}</p>
+                  <button
+                    type="button"
+                    onClick={() => openDetails(selectedCustomer.id)}
+                    className="mt-4 rounded-xl bg-violet-700 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white dark:bg-violet-600"
+                  >
+                    Try again
+                  </button>
                 </div>
               ) : (
                 <div className="space-y-5">
@@ -247,6 +320,17 @@ export default function AdminCustomers() {
                       <div className="mt-3 flex items-center gap-2 text-slate-500 dark:text-slate-400">
                         <LoaderCircle className="animate-spin" size={18} />
                         Loading orders...
+                      </div>
+                    ) : ordersError ? (
+                      <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+                        <p>{ordersError}</p>
+                        <button
+                          type="button"
+                          onClick={() => loadCustomerOrders(selectedCustomer.id)}
+                          className="mt-2 font-semibold underline"
+                        >
+                          Try again
+                        </button>
                       </div>
                     ) : customerOrders.length === 0 ? (
                       <p className="mt-3 text-xs sm:text-sm text-slate-500 dark:text-slate-400">No orders found.</p>

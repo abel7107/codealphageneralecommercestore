@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Search,
   LoaderCircle,
@@ -40,6 +40,7 @@ export default function AdminOrders() {
   const toast = useToast();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -52,12 +53,16 @@ export default function AdminOrders() {
 
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
+  const [detailsError, setDetailsError] = useState("");
   const [updating, setUpdating] = useState(false);
+  const detailsRef = useRef(null);
+  const detailsRequestRef = useRef(0);
   const [nextStatus, setNextStatus] = useState("");
   const [nextPaymentStatus, setNextPaymentStatus] = useState("");
 
   const fetchOrders = useCallback(async () => {
     setLoading(true);
+    setLoadError("");
     try {
       const params = new URLSearchParams({
         page: String(page),
@@ -73,33 +78,61 @@ export default function AdminOrders() {
       setOrders(response.data || []);
       setTotalPages(response.pagination?.totalPages || 1);
     } catch (err) {
-      toast.error(err.message || "Unable to load orders.");
+      setLoadError(err.message || "Unable to load orders.");
     } finally {
       setLoading(false);
     }
-  }, [page, limit, search, statusFilter, paymentFilter, startDate, endDate, toast]);
+  }, [page, limit, search, statusFilter, paymentFilter, startDate, endDate]);
 
   useEffect(() => {
     fetchOrders();
   }, [fetchOrders]);
 
   async function openDetails(orderId) {
+    if (detailsRef.current !== null) return;
+
+    const requestId = detailsRequestRef.current + 1;
+    detailsRequestRef.current = requestId;
+    detailsRef.current = orderId;
+    setSelectedOrder({
+      id: orderId,
+      orderNumber: "",
+      user: null,
+      createdAt: new Date().toISOString(),
+      items: [],
+      total: 0,
+      status: "",
+      paymentStatus: "",
+    });
     setDetailsLoading(true);
+    setDetailsError("");
+    setNextStatus("");
+    setNextPaymentStatus("");
+
     try {
       const response = await apiRequest(`/api/admin/orders/${orderId}`);
+      if (detailsRequestRef.current !== requestId) return;
       setSelectedOrder(response.data);
       setNextStatus(response.data.status);
       setNextPaymentStatus(response.data.paymentStatus);
     } catch (err) {
-      toast.error(err.message || "Unable to load order details.");
+      if (detailsRequestRef.current !== requestId) return;
+      setDetailsError(err.message || "Unable to load order details.");
     } finally {
-      setDetailsLoading(false);
+      if (detailsRequestRef.current === requestId) {
+        detailsRef.current = null;
+        setDetailsLoading(false);
+      }
     }
   }
 
   function closeDetails() {
     if (updating) return;
+    detailsRequestRef.current += 1;
+    detailsRef.current = null;
+    setDetailsLoading(false);
     setSelectedOrder(null);
+    setDetailsError("");
     setNextStatus("");
     setNextPaymentStatus("");
   }
@@ -205,7 +238,19 @@ export default function AdminOrders() {
 
       {/* Table */}
       <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm">
-        {loading ? (
+        {loadError ? (
+          <div className="flex min-h-48 flex-col items-center justify-center px-5 text-center">
+            <p className="font-semibold text-slate-800 dark:text-slate-100">We couldn't load orders</p>
+            <p className="mt-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">{loadError}</p>
+            <button
+              type="button"
+              onClick={fetchOrders}
+              className="mt-5 rounded-xl bg-violet-700 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white dark:bg-violet-600"
+            >
+              Try again
+            </button>
+          </div>
+        ) : loading ? (
           <div className="flex min-h-48 items-center justify-center gap-3 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
             <LoaderCircle className="animate-spin" size={22} />
             Loading orders...
@@ -252,10 +297,15 @@ export default function AdminOrders() {
                     <td className="px-5 py-3 text-right">
                       <button
                         onClick={() => openDetails(order.id)}
-                        className="rounded-lg p-2 text-slate-500 dark:text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-violet-700 dark:hover:text-violet-400"
+                        disabled={detailsLoading}
+                        className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 disabled:opacity-40 dark:text-slate-400 dark:hover:bg-slate-700 hover:text-violet-700 dark:hover:text-violet-400"
                         title="View details"
                       >
-                        <Eye size={18} />
+                        {detailsLoading && selectedOrder?.id === order.id ? (
+                          <LoaderCircle size={18} className="animate-spin" />
+                        ) : (
+                          <Eye size={18} />
+                        )}
                       </button>
                     </td>
                   </tr>
@@ -295,10 +345,14 @@ export default function AdminOrders() {
           <div className="my-auto w-full max-w-4xl rounded-2xl bg-white dark:bg-slate-800 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 px-6 py-5">
               <div>
-                <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white">Order {selectedOrder.orderNumber}</h2>
-                <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                  {selectedOrder.user?.name} · {new Date(selectedOrder.createdAt).toLocaleString()}
-                </p>
+                <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white">
+                  {detailsLoading ? "Loading order details" : `Order ${selectedOrder.orderNumber}`}
+                </h2>
+                {!detailsLoading && (
+                  <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                    {selectedOrder.user?.name} · {new Date(selectedOrder.createdAt).toLocaleString()}
+                  </p>
+                )}
               </div>
               <button onClick={closeDetails} disabled={updating} className="rounded-lg p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <X size={21} />
@@ -310,6 +364,17 @@ export default function AdminOrders() {
                 <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
                   <LoaderCircle className="animate-spin" size={20} />
                   Loading details...
+                </div>
+              ) : detailsError ? (
+                <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-center dark:border-red-900 dark:bg-red-950/30">
+                  <p className="text-xs sm:text-sm text-red-700 dark:text-red-300">{detailsError}</p>
+                  <button
+                    type="button"
+                    onClick={() => openDetails(selectedOrder.id)}
+                    className="mt-4 rounded-xl bg-violet-700 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white dark:bg-violet-600"
+                  >
+                    Try again
+                  </button>
                 </div>
               ) : (
                 <div className="space-y-5">

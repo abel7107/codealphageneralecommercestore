@@ -1,14 +1,14 @@
 
 import AdminLayout from "./layouts/AdminLayout";
 import AdminDashboard from "./pages/admin/AdminDashboard";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useCart } from "./context/CartContext";
-import { API_URL, getImageUrl } from "./services/api";
-import { useAuth } from "./context/AuthContext";
+import { apiRequest, getImageUrl } from "./services/api";
 import { useTheme } from "./context/ThemeContext";
 import { useToast } from "./context/ToastContext";
 import ProtectedRoute from "./components/ProtectedRoute";
-import { Routes, Route, Link, Navigate, useNavigate } from "react-router-dom";
+import CustomerAccountMenu from "./components/CustomerAccountMenu";
+import { Routes, Route, useNavigate } from "react-router-dom";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Checkout from "./pages/Checkout";
@@ -22,6 +22,7 @@ import AdminCustomers from "./pages/admin/AdminCustomers";
 import AdminAnalytics from "./pages/admin/AdminAnalytics";
 import Settings from "./pages/admin/Settings";
 import Notifications from "./pages/admin/Notifications";
+import NotFound from "./pages/NotFound";
 import {
   Headphones,
   Shirt,
@@ -31,7 +32,6 @@ import {
 import {
   Search,
   ShoppingBag,
-  UserRound,
   Menu,
   ArrowRight,
   Heart,
@@ -52,35 +52,56 @@ import {
 const money = (amount) =>
   `ETB ${amount.toLocaleString("en-US")}`;
 
-function HomePage() {
+export function HomePage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const toast = useToast();
-  const { items: cart, cartCount, cartTotal, addToCart: addToCartCtx, updateQuantity, removeItem } = useCart();
+  const {
+    items: cart,
+    cartCount,
+    cartTotal,
+    addToCart: addToCartCtx,
+    updateQuantity,
+    removeItem,
+    loading: cartLoading,
+    error: cartError,
+    migrationError,
+    isItemPending,
+    refreshCart,
+    retryMigration,
+  } = useCart();
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [productsError, setProductsError] = useState("");
   const [favorites, setFavorites] = useState([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const [productsRes, categoriesRes] = await Promise.all([
-          fetch(`${API_URL}/api/products?limit=100`).then((r) => r.json()),
-          fetch(`${API_URL}/api/categories`).then((r) => r.json()),
-        ]);
-        setProducts(productsRes.data || []);
-        setCategories(categoriesRes.data || []);
-      } catch {
-        setProducts([]);
-        setCategories([]);
-      }
-    })();
+  const loadHomeData = useCallback(async () => {
+    setProductsLoading(true);
+    setProductsError("");
+
+    try {
+      const [productsRes, categoriesRes] = await Promise.all([
+        apiRequest("/api/products?limit=100"),
+        apiRequest("/api/categories"),
+      ]);
+      setProducts(productsRes.data || []);
+      setCategories(categoriesRes.data || []);
+    } catch (error) {
+      setProductsError(error.message || "Unable to load products right now.");
+    } finally {
+      setProductsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- load the public catalogue on mount
+    loadHomeData();
+  }, [loadHomeData]);
 
   const uiCategories = categories.length
     ? categories.map((c) => {
@@ -107,9 +128,11 @@ function HomePage() {
   });
 
   async function addToCart(product) {
+    if (isItemPending(product.id)) return;
+
     try {
-      await addToCartCtx(product, 1);
-      toast.success(`${product.name} added to your bag.`);
+      const added = await addToCartCtx(product, 1);
+      if (added) toast.success(`${product.name} added to your bag.`);
     } catch (error) {
       toast.error(error.message || "Unable to add product to your bag.");
     }
@@ -117,10 +140,11 @@ function HomePage() {
 
   async function changeQuantity(id, amount) {
     const item = cart.find((i) => i.id === id);
-    if (!item) return;
+    if (!item || isItemPending(id)) return;
 
     try {
-      await updateQuantity(id, Math.max(1, item.quantity + amount));
+      const updated = await updateQuantity(id, Math.max(1, item.quantity + amount));
+      if (updated === false) return;
     } catch (error) {
       toast.error(error.message || "Unable to update cart quantity.");
     }
@@ -128,10 +152,11 @@ function HomePage() {
 
   async function removeFromCart(id) {
     const item = cart.find((i) => i.id === id);
+    if (isItemPending(id)) return;
 
     try {
-      await removeItem(id);
-      if (item) toast.info(`${item.name} removed from your bag.`);
+      const removed = await removeItem(id);
+      if (removed && item) toast.info(`${item.name} removed from your bag.`);
     } catch (error) {
       toast.error(error.message || "Unable to remove product from your bag.");
     }
@@ -215,13 +240,7 @@ function HomePage() {
 
               )}
             </button>
-           <Link
-              to={user ? "/orders" : "/login"}
-              className="hidden rounded-full p-2.5 transition hover:bg-slate-100 dark:hover:bg-slate-700 sm:block"
-              aria-label={user ? "My orders" : "Account"}
-            >
-              <UserRound size={21} />
-            </Link>
+            <CustomerAccountMenu />
 
 
           </div>
@@ -239,6 +258,7 @@ function HomePage() {
               placeholder="Search products..."
               className="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 outline-slate-500"
             />
+            <CustomerAccountMenu variant="mobile" onNavigate={() => setMenuOpen(false)} />
           </nav>
         )}
       </header>
@@ -346,6 +366,46 @@ function HomePage() {
               </div>
             </div>
 
+            {productsLoading ? (
+              <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4" aria-label="Loading products">
+                {Array.from({ length: 8 }).map((_, index) => (
+                  <div key={index} className="animate-pulse">
+                    <div className="aspect-4/4.5 rounded-2xl bg-slate-200 dark:bg-slate-700" />
+                    <div className="mt-4 h-3 w-1/3 rounded bg-slate-200 dark:bg-slate-700" />
+                    <div className="mt-2 h-4 w-4/5 rounded bg-slate-200 dark:bg-slate-700" />
+                  </div>
+                ))}
+              </div>
+            ) : productsError ? (
+              <div className="mt-8 rounded-2xl border border-red-200 bg-red-50 px-5 py-12 text-center dark:border-red-900 dark:bg-red-950/30">
+                <h3 className="text-base sm:text-lg font-bold">We couldn't load the products</h3>
+                <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">{productsError}</p>
+                <button
+                  type="button"
+                  onClick={loadHomeData}
+                  className="mt-5 rounded-full bg-violet-700 px-5 py-3 text-xs sm:text-sm font-semibold text-white dark:bg-violet-600"
+                >
+                  Try again
+                </button>
+              </div>
+            ) : filteredProducts.length === 0 ? (
+              <div className="py-16 text-center">
+                <Search className="mx-auto text-slate-300 dark:text-slate-600" size={36} />
+                <h3 className="mt-4 text-base sm:text-lg font-bold">No products found</h3>
+                <p className="mt-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                  Try another search or browse all products.
+                </p>
+                <button
+                  onClick={() => {
+                    setSearch("");
+                    setActiveCategory("All");
+                  }}
+                  className="mt-5 rounded-full bg-violet-700 dark:bg-violet-600 px-5 py-3 text-xs sm:text-sm font-semibold text-white"
+                >
+                  Clear filters
+                </button>
+              </div>
+            ) : (
             <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
               {filteredProducts.map((product) => (
                 <article key={product.id} className="group min-w-0">
@@ -372,9 +432,10 @@ function HomePage() {
                     </button>
                     <button
                       onClick={() => addToCart(product)}
-                      className="absolute bottom-3 left-3 right-3 flex items-center justify-center gap-2 rounded-full bg-white dark:bg-slate-800 py-3 text-xs font-bold shadow-sm transition hover:bg-violet-700 dark:hover:bg-violet-600 hover:text-white sm:translate-y-16 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100"
+                      disabled={isItemPending(product.id)}
+                      className="absolute bottom-3 left-3 right-3 flex items-center justify-center gap-2 rounded-full bg-white dark:bg-slate-800 py-3 text-xs font-bold shadow-sm transition hover:bg-violet-700 dark:hover:bg-violet-600 hover:text-white disabled:cursor-wait disabled:opacity-70 sm:translate-y-16 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100"
                     >
-                      <ShoppingBag size={15} /> Add to bag
+                      <ShoppingBag size={15} /> {isItemPending(product.id) ? "Adding..." : "Add to bag"}
                     </button>
                   </div>
                   <div className="pt-4">
@@ -398,32 +459,15 @@ function HomePage() {
                     </div>
                     <button
                       onClick={() => addToCart(product)}
-                      className="mt-3 w-full rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2.5 text-xs font-semibold transition hover:border-slate-950 hover:bg-violet-700 dark:hover:bg-violet-600 hover:text-white sm:hidden"
+                      disabled={isItemPending(product.id)}
+                      className="mt-3 w-full rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2.5 text-xs font-semibold transition hover:border-slate-950 hover:bg-violet-700 dark:hover:bg-violet-600 hover:text-white disabled:cursor-wait disabled:opacity-70 sm:hidden"
                     >
-                      Add to bag
+                      {isItemPending(product.id) ? "Adding..." : "Add to bag"}
                     </button>
                   </div>
                 </article>
               ))}
             </div>
-
-            {filteredProducts.length === 0 && (
-              <div className="py-16 text-center">
-                <Search className="mx-auto text-slate-300 dark:text-slate-600" size={36} />
-                <h3 className="mt-4 text-base sm:text-lg font-bold">No products found</h3>
-                <p className="mt-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                  Try another search or browse all products.
-                </p>
-                <button
-                  onClick={() => {
-                    setSearch("");
-                    setActiveCategory("All");
-                  }}
-                  className="mt-5 rounded-full bg-violet-700 dark:bg-violet-600 px-5 py-3 text-xs sm:text-sm font-semibold text-white"
-                >
-                  Clear filters
-                </button>
-              </div>
             )}
           </div>
         </section>
@@ -496,7 +540,50 @@ function HomePage() {
         </p>
       </div>
 
-      {cart.length === 0 ? (
+      {migrationError && (
+        <div className="mb-5 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between sm:text-sm dark:border-amber-900 dark:bg-amber-950/30">
+          <p className="text-amber-900 dark:text-amber-200">{migrationError}</p>
+          <button
+            type="button"
+            onClick={retryMigration}
+            className="shrink-0 rounded-full bg-amber-700 px-4 py-2 font-semibold text-white hover:bg-amber-800"
+          >
+            Retry moving items
+          </button>
+        </div>
+      )}
+
+      {cartError && !cartLoading && cart.length > 0 && (
+        <div className="mb-5 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between sm:text-sm dark:border-red-900 dark:bg-red-950/30">
+          <p className="text-red-800 dark:text-red-200">{cartError}</p>
+          <button
+            type="button"
+            onClick={() => refreshCart()}
+            className="shrink-0 rounded-full bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-800"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {cartLoading && cart.length === 0 ? (
+        <div className="flex min-h-100 flex-col items-center justify-center rounded-3xl border border-slate-200 px-5 text-center dark:border-slate-700" aria-label="Loading shopping cart">
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-violet-700 dark:border-slate-700 dark:border-t-violet-400" />
+          <p className="mt-4 text-xs sm:text-sm text-slate-500 dark:text-slate-400">Loading your bag...</p>
+        </div>
+      ) : cartError && cart.length === 0 ? (
+        <div className="flex min-h-100 flex-col items-center justify-center rounded-3xl border border-red-200 bg-red-50 px-5 text-center dark:border-red-900 dark:bg-red-950/30">
+          <h2 className="text-base sm:text-xl font-bold">We couldn't load your shopping bag</h2>
+          <p className="mt-2 max-w-sm text-xs sm:text-sm leading-6 text-slate-600 dark:text-slate-300">{cartError}</p>
+          <button
+            type="button"
+            onClick={() => refreshCart()}
+            className="mt-6 rounded-full bg-violet-700 px-7 py-3 text-xs sm:text-sm font-semibold text-white dark:bg-violet-600"
+          >
+            Try again
+          </button>
+        </div>
+      ) : cart.length === 0 ? (
         <div className="flex min-h-100 flex-col items-center justify-center rounded-3xl border border-slate-200 dark:border-slate-700 px-5 text-center">
           <div className="flex h-20 w-20 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-700">
             <ShoppingBag size={34} className="text-slate-400 dark:text-slate-500" />
@@ -536,7 +623,8 @@ function HomePage() {
               {cart.map((item) => (
                 <article
                   key={item.id}
-                 className="grid grid-cols-1 items-start gap-3 py-5 sm:grid-cols-[minmax(0,1fr)_120px_100px_45px] sm:items-center sm:gap-4"
+                  aria-busy={isItemPending(item.id)}
+                  className="grid grid-cols-1 items-start gap-3 py-5 sm:grid-cols-[minmax(0,1fr)_120px_100px_45px] sm:items-center sm:gap-4"
                 >
                   {/* Product */}
                   <div className="flex min-w-0 items-center gap-4">
@@ -570,7 +658,7 @@ function HomePage() {
                     <div className="flex items-center gap-3 rounded-full border border-slate-200 dark:border-slate-700 px-2 py-1.5">
                       <button
                         onClick={() => changeQuantity(item.id, -1)}
-                        disabled={item.quantity <= 1}
+                        disabled={item.quantity <= 1 || isItemPending(item.id)}
                         className="flex h-6 w-6 items-center justify-center rounded-full transition hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-30"
                         aria-label={`Decrease ${item.name}`}
                       >
@@ -583,7 +671,8 @@ function HomePage() {
 
                       <button
                         onClick={() => changeQuantity(item.id, 1)}
-                        className="flex h-6 w-6 items-center justify-center rounded-full transition hover:bg-slate-100 dark:hover:bg-slate-700"
+                        disabled={isItemPending(item.id)}
+                        className="flex h-6 w-6 items-center justify-center rounded-full transition hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-30"
                         aria-label={`Increase ${item.name}`}
                       >
                         <Plus size={13} />
@@ -606,7 +695,8 @@ function HomePage() {
                   <div className="flex justify-end sm:justify-center">
                     <button
                       onClick={() => removeFromCart(item.id)}
-                      className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 dark:text-slate-500 transition hover:bg-red-50 dark:bg-red-900/30 hover:text-red-600 dark:hover:text-red-400"
+                      disabled={isItemPending(item.id)}
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 dark:text-slate-500 transition hover:bg-red-50 dark:bg-red-900/30 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-40"
                       aria-label={`Remove ${item.name}`}
                     >
                       <Trash2 size={16} />
@@ -671,7 +761,8 @@ function HomePage() {
                 setCartOpen(false);
                 navigate("/checkout");
               }}
-                className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-violet-700 dark:bg-violet-600 py-4 text-xs sm:text-sm font-bold text-white transition hover:bg-violet-800 active:scale-[0.99]"
+                disabled={cartLoading || cart.length === 0}
+                className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-violet-700 dark:bg-violet-600 py-4 text-xs sm:text-sm font-bold text-white transition hover:bg-violet-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
             >
               Checkout Now <ArrowRight size={17} />
             </button>
@@ -699,10 +790,12 @@ export default function App() {
       <Route path="/" element={<HomePage />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-      <Route path="/checkout" element={<Checkout />} />
-      <Route path="/order-confirmation/:orderNumber" element={<OrderConfirmation />} />
-      <Route path="/orders" element={<MyOrders />} />
-      <Route path="/orders/:id" element={<OrderDetails />} />
+      <Route element={<ProtectedRoute />}>
+        <Route path="/checkout" element={<Checkout />} />
+        <Route path="/order-confirmation/:orderNumber" element={<OrderConfirmation />} />
+        <Route path="/orders" element={<MyOrders />} />
+        <Route path="/orders/:id" element={<OrderDetails />} />
+      </Route>
 
      <Route element={<ProtectedRoute requiredRole="ADMIN" />}>
   <Route path="/admin" element={<AdminLayout />}>
@@ -716,7 +809,7 @@ export default function App() {
     <Route path="notifications" element={<Notifications />} />
   </Route>
 </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

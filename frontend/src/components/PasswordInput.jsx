@@ -9,12 +9,19 @@ export default function PasswordInput({
   minLength,
   maxLength,
   className = "",
+  id,
+  name,
+  autoComplete,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
 }) {
   const [visible, setVisible] = useState(false);
 
   return (
     <div className="relative">
       <input
+        id={id}
+        name={name}
         type={visible ? "text" : "password"}
         value={value}
         onChange={onChange}
@@ -22,6 +29,9 @@ export default function PasswordInput({
         required={required}
         minLength={minLength}
         maxLength={maxLength}
+        autoComplete={autoComplete}
+        aria-invalid={ariaInvalid}
+        aria-describedby={ariaDescribedBy}
         className={`w-full rounded-lg border border-slate-300 dark:border-slate-600 px-3 py-2 pr-10 text-sm outline-none focus:border-violet-500 ${className}`}
       />
       <button

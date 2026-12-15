@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { useToast } from "../context/ToastContext";
 import { apiRequest, getImageUrl } from "../services/api";
+import { validateEmail, validateRequired } from "../utils/validation";
 import {
   getCheckoutIdempotencyKey,
   readCheckoutRecovery,
@@ -27,28 +28,17 @@ const emptyShipping = {
 function validateForm(form) {
   const errors = {};
 
-  if (!form.fullName.trim()) {
-    errors.fullName = "Full name is required.";
-  }
+  const fullNameError = validateRequired(form.fullName, "Full name");
+  const emailError = validateEmail(form.email);
+  const phoneError = validateRequired(form.phone, "Phone number");
+  const addressError = validateRequired(form.address, "Shipping address");
+  const cityError = validateRequired(form.city, "City");
 
-  if (
-    !form.email.trim() ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)
-  ) {
-    errors.email = "Valid email is required.";
-  }
-
-  if (!form.phone.trim()) {
-    errors.phone = "Phone number is required.";
-  }
-
-  if (!form.address.trim()) {
-    errors.address = "Shipping address is required.";
-  }
-
-  if (!form.city.trim()) {
-    errors.city = "City is required.";
-  }
+  if (fullNameError) errors.fullName = fullNameError;
+  if (emailError) errors.email = emailError;
+  if (phoneError) errors.phone = phoneError;
+  if (addressError) errors.address = addressError;
+  if (cityError) errors.city = cityError;
 
   return errors;
 }
@@ -56,7 +46,16 @@ function validateForm(form) {
 export default function Checkout() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const { items, cartCount, cartTotal } = useCart();
+  const {
+    items,
+    cartCount,
+    cartTotal,
+    loading: cartLoading,
+    error: cartError,
+    migrationError,
+    refreshCart,
+    retryMigration,
+  } = useCart();
   const toast = useToast();
 
   const [form, setForm] = useState({
@@ -225,23 +224,63 @@ export default function Checkout() {
     return null;
   }
 
+  if (cartLoading && items.length === 0) {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center">
+        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+          Loading your shopping bag...
+        </p>
+      </div>
+    );
+  }
+
+  if (cartError && items.length === 0) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16 text-center">
+        <h1 className="text-xl sm:text-3xl font-bold text-slate-900 dark:text-white">
+          We couldn't load your shopping bag
+        </h1>
+
+        <p className="mt-3 text-slate-500 dark:text-slate-400">{cartError}</p>
+
+        <button
+          type="button"
+          onClick={() => refreshCart()}
+          className="mt-6 inline-block rounded-full bg-violet-700 px-6 py-3 text-xs sm:text-sm font-semibold text-white dark:bg-violet-600"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
   if (items.length === 0) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center">
         <h1 className="text-xl sm:text-3xl font-bold text-slate-900 dark:text-white">
-          Your cart is empty
+          {migrationError ? "We couldn't move your saved bag" : "Your cart is empty"}
         </h1>
 
         <p className="mt-3 text-slate-500 dark:text-slate-400">
-          Add products before checking out.
+          {migrationError || "Add products before checking out."}
         </p>
 
-        <Link
-          to="/"
-          className="mt-6 inline-block rounded-full bg-violet-700 dark:bg-violet-600 px-6 py-3 text-xs sm:text-sm font-semibold text-white"
-        >
-          Continue shopping
-        </Link>
+        {migrationError ? (
+          <button
+            type="button"
+            onClick={retryMigration}
+            className="mt-6 inline-block rounded-full bg-violet-700 px-6 py-3 text-xs sm:text-sm font-semibold text-white dark:bg-violet-600"
+          >
+            Try again
+          </button>
+        ) : (
+          <Link
+            to="/"
+            className="mt-6 inline-block rounded-full bg-violet-700 dark:bg-violet-600 px-6 py-3 text-xs sm:text-sm font-semibold text-white"
+          >
+            Continue shopping
+          </Link>
+        )}
       </div>
     );
   }
@@ -255,6 +294,19 @@ export default function Checkout() {
       <p className="mt-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
         Complete your shipping details to place your order.
       </p>
+
+      {cartError && (
+        <div className="mt-5 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between sm:text-sm dark:border-red-900 dark:bg-red-950/30">
+          <p className="text-red-800 dark:text-red-200">{cartError}</p>
+          <button
+            type="button"
+            onClick={() => refreshCart()}
+            className="shrink-0 rounded-full bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-800"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,0.8fr)]">
         <form
@@ -274,14 +326,17 @@ export default function Checkout() {
               </label>
 
               <input
+                id="checkout-fullName"
                 name="fullName"
                 value={form.fullName}
                 onChange={updateField}
+                aria-invalid={Boolean(errors.fullName)}
+                aria-describedby={errors.fullName ? "checkout-fullName-error" : undefined}
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-600 px-4 py-3 outline-none focus:border-slate-900"
               />
 
               {errors.fullName && (
-                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                <p id="checkout-fullName-error" className="mt-1 text-xs text-red-600 dark:text-red-400">
                   {errors.fullName}
                 </p>
               )}
@@ -293,15 +348,18 @@ export default function Checkout() {
               </label>
 
               <input
+                id="checkout-email"
                 type="email"
                 name="email"
                 value={form.email}
                 onChange={updateField}
+                aria-invalid={Boolean(errors.email)}
+                aria-describedby={errors.email ? "checkout-email-error" : undefined}
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-600 px-4 py-3 outline-none focus:border-slate-900"
               />
 
               {errors.email && (
-                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                <p id="checkout-email-error" className="mt-1 text-xs text-red-600 dark:text-red-400">
                   {errors.email}
                 </p>
               )}
@@ -313,14 +371,17 @@ export default function Checkout() {
               </label>
 
               <input
+                id="checkout-phone"
                 name="phone"
                 value={form.phone}
                 onChange={updateField}
+                aria-invalid={Boolean(errors.phone)}
+                aria-describedby={errors.phone ? "checkout-phone-error" : undefined}
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-600 px-4 py-3 outline-none focus:border-slate-900"
               />
 
               {errors.phone && (
-                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                <p id="checkout-phone-error" className="mt-1 text-xs text-red-600 dark:text-red-400">
                   {errors.phone}
                 </p>
               )}
@@ -332,14 +393,17 @@ export default function Checkout() {
               </label>
 
               <input
+                id="checkout-city"
                 name="city"
                 value={form.city}
                 onChange={updateField}
+                aria-invalid={Boolean(errors.city)}
+                aria-describedby={errors.city ? "checkout-city-error" : undefined}
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-600 px-4 py-3 outline-none focus:border-slate-900"
               />
 
               {errors.city && (
-                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                <p id="checkout-city-error" className="mt-1 text-xs text-red-600 dark:text-red-400">
                   {errors.city}
                 </p>
               )}
@@ -351,14 +415,17 @@ export default function Checkout() {
               </label>
 
               <input
+                id="checkout-address"
                 name="address"
                 value={form.address}
                 onChange={updateField}
+                aria-invalid={Boolean(errors.address)}
+                aria-describedby={errors.address ? "checkout-address-error" : undefined}
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-600 px-4 py-3 outline-none focus:border-slate-900"
               />
 
               {errors.address && (
-                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                <p id="checkout-address-error" className="mt-1 text-xs text-red-600 dark:text-red-400">
                   {errors.address}
                 </p>
               )}
@@ -421,7 +488,7 @@ export default function Checkout() {
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || cartLoading}
             className="w-full rounded-lg bg-violet-700 dark:bg-violet-600 py-3 font-semibold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? "Placing order..." : "Place order"}

@@ -1,11 +1,11 @@
-
 /* eslint-disable react-refresh/only-export-components */
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
-  useCallback,
 } from "react";
 import { useAuth } from "./AuthContext";
 import { apiRequest } from "../services/api";
@@ -34,102 +34,212 @@ function writeGuestCart(items) {
   localStorage.setItem(GUEST_CART_KEY, JSON.stringify(items));
 }
 
+function applyServerCart(setItems, data) {
+  setItems((data?.items || []).map(normalizeBackendItem));
+}
+
 export function CartProvider({ children }) {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [migrationError, setMigrationError] = useState("");
+  const [pendingItems, setPendingItems] = useState(() => new Set());
 
-  const refreshCart = useCallback(async () => {
-    if (!user) {
-      setItems(readGuestCart());
-      return;
-    }
+  const pendingKeys = useRef(new Set());
+  const migrationInFlight = useRef(false);
+  const previousUserId = useRef(null);
 
-    setLoading(true);
+  const beginMutation = useCallback((key, productId = null) => {
+    if (pendingKeys.current.has(key)) return false;
+    pendingKeys.current.add(key);
 
-    try {
-      const response = await apiRequest("/api/cart");
-      setItems((response.data?.items || []).map(normalizeBackendItem));
-    } catch {
-      setItems([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [user]);
-
-  useEffect(() => {
-    async function migrate() {
-      if (!user) {
-        setItems(readGuestCart());
-        return;
-      }
-
-      const guestItems = readGuestCart();
-
-      if (guestItems.length > 0) {
-        for (const item of guestItems) {
-          try {
-            await apiRequest("/api/cart/items", {
-              method: "POST",
-              body: JSON.stringify({
-                productId: item.id,
-                quantity: item.quantity,
-              }),
-            });
-          } catch {
-            // Ignore individual guest-cart migration errors.
-          }
-        }
-
-        localStorage.removeItem(GUEST_CART_KEY);
-      }
-
-      await refreshCart();
-    }
-
-    migrate();
-  }, [user, refreshCart]);
-
-  async function addToCart(product, quantity = 1) {
-    if (user) {
-      await apiRequest("/api/cart/items", {
-        method: "POST",
-        body: JSON.stringify({
-          productId: product.id,
-          quantity,
-        }),
-      });
-
-      await refreshCart();
-    } else {
-      setItems((current) => {
-        const existing = current.find(
-          (item) => item.id === product.id
-        );
-
-        let next;
-
-        if (existing) {
-          next = current.map((item) =>
-            item.id === product.id
-              ? { ...item, quantity: item.quantity + quantity }
-              : item
-          );
-        } else {
-          next = [
-            ...current,
-            {
-              ...product,
-              price: Number(product.price),
-              quantity,
-            },
-          ];
-        }
-
-        writeGuestCart(next);
+    if (productId !== null) {
+      setPendingItems((current) => {
+        const next = new Set(current);
+        next.add(productId);
         return next;
       });
     }
+
+    return true;
+  }, []);
+
+  const endMutation = useCallback((key, productId = null) => {
+    pendingKeys.current.delete(key);
+
+    if (productId !== null) {
+      setPendingItems((current) => {
+        const next = new Set(current);
+        next.delete(productId);
+        return next;
+      });
+    }
+  }, []);
+
+  const isItemPending = useCallback(
+    (productId) => pendingItems.has(productId),
+    [pendingItems]
+  );
+
+  const refreshCart = useCallback(
+    async ({ throwOnError = false, silent = false } = {}) => {
+      if (!user) {
+        setItems(readGuestCart());
+        setError("");
+        setLoading(false);
+        return true;
+      }
+
+      if (!silent) setLoading(true);
+      setError("");
+
+      try {
+        const response = await apiRequest("/api/cart");
+        applyServerCart(setItems, response.data);
+        return true;
+      } catch (err) {
+        setError(err.message || "Unable to load your bag.");
+        if (throwOnError) throw err;
+        return false;
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [user]
+  );
+
+  const retryMigration = useCallback(async () => {
+    if (!user || migrationInFlight.current) return false;
+
+    const guestItems = readGuestCart();
+
+    if (guestItems.length === 0) {
+      setMigrationError("");
+      return refreshCart();
+    }
+
+    migrationInFlight.current = true;
+    setLoading(true);
+    setError("");
+    setMigrationError("");
+
+    const failedItems = [];
+    let latestCart = null;
+
+    try {
+      for (const item of guestItems) {
+        try {
+          const response = await apiRequest("/api/cart/items", {
+            method: "POST",
+            body: JSON.stringify({
+              productId: item.id,
+              quantity: item.quantity,
+            }),
+          });
+          latestCart = response.data;
+        } catch {
+          failedItems.push(item);
+        }
+      }
+    } finally {
+      migrationInFlight.current = false;
+    }
+
+    if (failedItems.length > 0) {
+      writeGuestCart(failedItems);
+      setMigrationError(
+        failedItems.length === guestItems.length
+          ? "We couldn't move the items saved in your guest bag. They are still saved on this device."
+          : `${failedItems.length} item${failedItems.length === 1 ? "" : "s"} from your guest bag are still saved on this device and could not be moved.`
+      );
+    } else {
+      localStorage.removeItem(GUEST_CART_KEY);
+      setMigrationError("");
+    }
+
+    if (latestCart) {
+      applyServerCart(setItems, latestCart);
+    }
+
+    await refreshCart();
+
+    return failedItems.length === 0;
+  }, [user, refreshCart]);
+
+  useEffect(() => {
+    if (authLoading) return;
+
+    if (!user) {
+      previousUserId.current = null;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- read guest cart from local storage
+      setItems(readGuestCart());
+      setError("");
+      setMigrationError("");
+      setLoading(false);
+      return;
+    }
+
+    if (previousUserId.current !== user.id) {
+      previousUserId.current = user.id;
+      setItems([]);
+      setError("");
+      setMigrationError("");
+    }
+
+    retryMigration();
+  }, [authLoading, user, retryMigration]);
+
+  async function addToCart(product, quantity = 1) {
+    if (user) {
+      const key = `item:${product.id}`;
+      if (!beginMutation(key, product.id)) return false;
+
+      try {
+        await apiRequest("/api/cart/items", {
+          method: "POST",
+          body: JSON.stringify({
+            productId: product.id,
+            quantity,
+          }),
+        });
+
+        await refreshCart({ throwOnError: true, silent: true });
+        return true;
+      } finally {
+        endMutation(key, product.id);
+      }
+    }
+
+    setItems((current) => {
+      const existing = current.find((item) => item.id === product.id);
+
+      let next;
+
+      if (existing) {
+        next = current.map((item) =>
+          item.id === product.id
+            ? { ...item, quantity: item.quantity + quantity }
+            : item
+        );
+      } else {
+        next = [
+          ...current,
+          {
+            ...product,
+            price: Number(product.price),
+            quantity,
+          },
+        ];
+      }
+
+      writeGuestCart(next);
+      return next;
+    });
+
+    setError("");
+
+    return true;
   }
 
   async function updateQuantity(productId, quantity) {
@@ -138,56 +248,85 @@ export function CartProvider({ children }) {
     }
 
     if (user) {
-      await apiRequest(`/api/cart/items/${productId}`, {
-        method: "PATCH",
-        body: JSON.stringify({ quantity }),
-      });
+      const key = `item:${productId}`;
+      if (!beginMutation(key, productId)) return false;
 
-      await refreshCart();
-    } else {
-      setItems((current) => {
-        const next = current.map((item) =>
-          item.id === productId
-            ? { ...item, quantity }
-            : item
-        );
+      try {
+        await apiRequest(`/api/cart/items/${productId}`, {
+          method: "PATCH",
+          body: JSON.stringify({ quantity }),
+        });
 
-        writeGuestCart(next);
-        return next;
-      });
+        await refreshCart({ throwOnError: true, silent: true });
+        return true;
+      } finally {
+        endMutation(key, productId);
+      }
     }
+
+    setItems((current) => {
+      const next = current.map((item) =>
+        item.id === productId ? { ...item, quantity } : item
+      );
+
+      writeGuestCart(next);
+      return next;
+    });
+
+    setError("");
+
+    return true;
   }
 
   async function removeItem(productId) {
     if (user) {
-      await apiRequest(`/api/cart/items/${productId}`, {
-        method: "DELETE",
-      });
+      const key = `item:${productId}`;
+      if (!beginMutation(key, productId)) return false;
 
-      await refreshCart();
-    } else {
-      setItems((current) => {
-        const next = current.filter(
-          (item) => item.id !== productId
-        );
+      try {
+        await apiRequest(`/api/cart/items/${productId}`, {
+          method: "DELETE",
+        });
 
-        writeGuestCart(next);
-        return next;
-      });
+        await refreshCart({ throwOnError: true, silent: true });
+        return true;
+      } finally {
+        endMutation(key, productId);
+      }
     }
+
+    setItems((current) => {
+      const next = current.filter((item) => item.id !== productId);
+
+      writeGuestCart(next);
+      return next;
+    });
+
+    setError("");
+
+    return true;
   }
 
   // Propagate backend errors so checkout recovery can retry.
   async function clearCart() {
-    if (user) {
-      await apiRequest("/api/cart", {
-        method: "DELETE",
-      });
-    } else {
-      localStorage.removeItem(GUEST_CART_KEY);
-    }
+    const key = "cart:clear";
+    if (!beginMutation(key)) return false;
 
-    setItems([]);
+    try {
+      if (user) {
+        await apiRequest("/api/cart", {
+          method: "DELETE",
+        });
+      } else {
+        localStorage.removeItem(GUEST_CART_KEY);
+      }
+
+      setItems([]);
+      setError("");
+      return true;
+    } finally {
+      endMutation(key);
+    }
   }
 
   // Remove only the quantities that belong to the placed order so items added
@@ -198,12 +337,20 @@ export function CartProvider({ children }) {
       return;
     }
 
-    await apiRequest("/api/cart/reconcile", {
-      method: "POST",
-      body: JSON.stringify({ orderNumber }),
-    });
+    const key = "cart:reconcile";
+    if (!beginMutation(key)) return false;
 
-    await refreshCart();
+    try {
+      await apiRequest("/api/cart/reconcile", {
+        method: "POST",
+        body: JSON.stringify({ orderNumber }),
+      });
+
+      await refreshCart({ throwOnError: true, silent: true });
+      return true;
+    } finally {
+      endMutation(key);
+    }
   }
 
   const cartCount = items.reduce(
@@ -212,8 +359,7 @@ export function CartProvider({ children }) {
   );
 
   const cartTotal = items.reduce(
-    (total, item) =>
-      total + Number(item.price) * item.quantity,
+    (total, item) => total + Number(item.price) * item.quantity,
     0
   );
 
@@ -222,6 +368,10 @@ export function CartProvider({ children }) {
       value={{
         items,
         loading,
+        error,
+        migrationError,
+        pendingItems,
+        isItemPending,
         cartCount,
         cartTotal,
         addToCart,
@@ -230,6 +380,7 @@ export function CartProvider({ children }) {
         clearCart,
         reconcileCartAfterOrder,
         refreshCart,
+        retryMigration,
       }}
     >
       {children}

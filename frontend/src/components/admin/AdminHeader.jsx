@@ -3,12 +3,12 @@ import { Link, useNavigate } from "react-router-dom";
 import { Bell, Settings, LogOut, UserRound, ChevronDown, Sun, Moon } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
-import { useToast } from "../../context/ToastContext";
+import { useToastNotifications } from "../../context/ToastContext";
 
 export default function AdminHeader({ title, description, onMenuClick }) {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const { notifications, unreadCount, markRead, markAllRead } = useToast();
+  const { notifications, unreadCount, markRead, markAllRead } = useToastNotifications();
   const navigate = useNavigate();
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);

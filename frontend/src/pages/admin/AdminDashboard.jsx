@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Package, ShoppingCart, Users, Wallet, Clock, TrendingUp } from "lucide-react";
 import { apiRequest } from "../../services/api";
 import PageHeader from "../../components/admin/PageHeader";
 import StatCard from "../../components/admin/StatCard";
 import StatusBadge from "../../components/admin/StatusBadge";
-import { useToast } from "../../context/ToastContext";
 
 function money(value) {
   return `ETB ${Number(value).toLocaleString("en-US", {
@@ -14,22 +13,28 @@ function money(value) {
 }
 
 export default function AdminDashboard() {
-  const toast = useToast();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  const loadDashboard = useCallback(async () => {
+    setLoading(true);
+    setLoadError("");
+
+    try {
+      const response = await apiRequest("/api/admin/analytics/overview?range=30d");
+      setData(response.data);
+    } catch (err) {
+      setLoadError(err.message || "Unable to load dashboard.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const response = await apiRequest("/api/admin/analytics/overview?range=30d");
-        setData(response.data);
-      } catch (err) {
-        toast.error(err.message || "Unable to load dashboard.");
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [toast]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- load dashboard metrics on mount
+    loadDashboard();
+  }, [loadDashboard]);
 
   const summary = data?.summary;
 
@@ -47,6 +52,20 @@ export default function AdminDashboard() {
         title="Dashboard"
       />
 
+      {loadError ? (
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center dark:border-red-900 dark:bg-red-950/30">
+          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">We couldn't load the dashboard</h2>
+          <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">{loadError}</p>
+          <button
+            type="button"
+            onClick={loadDashboard}
+            className="mt-5 rounded-xl bg-violet-700 px-5 py-3 text-xs sm:text-sm font-semibold text-white dark:bg-violet-600"
+          >
+            Try again
+          </button>
+        </div>
+      ) : (
+      <>
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {statsCards.map((card) => (
           <StatCard key={card.title} {...card} />
@@ -162,6 +181,8 @@ export default function AdminDashboard() {
           </div>
         </div>
       </section>
+      </>
+      )}
     </div>
   );
 }

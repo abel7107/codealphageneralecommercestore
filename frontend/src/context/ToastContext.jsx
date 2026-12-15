@@ -2,7 +2,8 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import ToastContainer from "../components/ToastContainer";
 
-const ToastContext = createContext(null);
+const ToastActionsContext = createContext(null);
+const ToastStateContext = createContext(null);
 
 let nextId = 0;
 
@@ -59,30 +60,43 @@ export function ToastProvider({ children }) {
 
   const unreadCount = notifications.filter((item) => !item.read).length;
 
-  const value = useMemo(() => ({
+  // Action identities stay stable when notifications change. Data-fetching
+  // effects that depend on `useToast()` must not re-run after a toast fires.
+  const actions = useMemo(() => ({
     show,
     dismiss,
     success: (message, duration) => show(message, "success", duration),
     error: (message, duration) => show(message, "error", duration),
     info: (message, duration) => show(message, "info", duration),
     warning: (message, duration) => show(message, "warning", duration),
+  }), [show, dismiss]);
+
+  const state = useMemo(() => ({
     notifications,
     unreadCount,
     markRead,
     markAllRead,
     clearNotifications,
-  }), [show, dismiss, notifications, unreadCount, markRead, markAllRead, clearNotifications]);
+  }), [notifications, unreadCount, markRead, markAllRead, clearNotifications]);
 
   return (
-    <ToastContext.Provider value={value}>
-      {children}
-      <ToastContainer toasts={toasts} onDismiss={dismiss} />
-    </ToastContext.Provider>
+    <ToastActionsContext.Provider value={actions}>
+      <ToastStateContext.Provider value={state}>
+        {children}
+        <ToastContainer toasts={toasts} onDismiss={dismiss} />
+      </ToastStateContext.Provider>
+    </ToastActionsContext.Provider>
   );
 }
 
 export function useToast() {
-  const context = useContext(ToastContext);
+  const context = useContext(ToastActionsContext);
   if (!context) throw new Error("useToast must be used within a ToastProvider");
+  return context;
+}
+
+export function useToastNotifications() {
+  const context = useContext(ToastStateContext);
+  if (!context) throw new Error("useToastNotifications must be used within a ToastProvider");
   return context;
 }

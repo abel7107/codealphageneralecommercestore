@@ -1,42 +1,102 @@
 /* eslint-disable react-refresh/only-export-components */
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useState,
 } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
-import { apiRequest } from "../services/api";
+import {
+  apiRequest,
+  AUTH_EXPIRED_EVENT,
+  AUTH_TOKEN_KEY,
+} from "../services/api";
 
 const AuthContext = createContext(null);
 
+export const SESSION_STATUS = {
+  LOADING: "loading",
+  AUTHENTICATED: "authenticated",
+  UNAUTHENTICATED: "unauthenticated",
+  UNAVAILABLE: "unavailable",
+};
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [sessionStatus, setSessionStatus] = useState(SESSION_STATUS.LOADING);
+  const [retrying, setRetrying] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  // Restore an existing login when the application starts.
+  // Centralised session-expiry handling. API requests dispatch this event only
+  // for a genuine 401 on a protected endpoint, never for failed logins or
+  // transient/network/server failures.
   useEffect(() => {
-    async function restoreSession() {
-      const token = localStorage.getItem("shopora_token");
+    function handleAuthExpired() {
+      setUser(null);
+      setSessionStatus(SESSION_STATUS.UNAUTHENTICATED);
+      setRetrying(false);
 
-      if (!token) {
-        setLoading(false);
-        return;
-      }
+      const currentPath = `${location.pathname}${location.search}`;
 
-      try {
-        const response = await apiRequest("/api/auth/me");
-        setUser(response.data);
-      } catch {
-        localStorage.removeItem("shopora_token");
-        setUser(null);
-      } finally {
-        setLoading(false);
+      if (!location.pathname.startsWith("/login") && !location.pathname.startsWith("/register")) {
+        navigate("/login", { replace: true, state: { from: currentPath } });
       }
     }
 
-    restoreSession();
+    window.addEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+  }, [location.pathname, location.search, navigate]);
+
+  const restoreSession = useCallback(async ({ retry = false } = {}) => {
+    const token = localStorage.getItem(AUTH_TOKEN_KEY);
+
+    if (!token) {
+      setUser(null);
+      setSessionStatus(SESSION_STATUS.UNAUTHENTICATED);
+      setRetrying(false);
+      return;
+    }
+
+    if (retry) {
+      setRetrying(true);
+    } else {
+      setSessionStatus(SESSION_STATUS.LOADING);
+    }
+
+    try {
+      const response = await apiRequest("/api/auth/me");
+      setUser(response.data);
+      setSessionStatus(SESSION_STATUS.AUTHENTICATED);
+    } catch (error) {
+      // A 401/403 means the stored credential is no longer valid. Network,
+      // timeout, and server failures are transient: keep the token and expose
+      // a retryable unavailable state instead of logging the customer out.
+      if (error?.status === 401 || error?.status === 403) {
+        localStorage.removeItem(AUTH_TOKEN_KEY);
+        setUser(null);
+        setSessionStatus(SESSION_STATUS.UNAUTHENTICATED);
+      } else {
+        setUser(null);
+        setSessionStatus(SESSION_STATUS.UNAVAILABLE);
+      }
+    } finally {
+      setRetrying(false);
+    }
   }, []);
+
+  // Restore an existing login when the application starts.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- restore from local storage on mount
+    restoreSession();
+  }, [restoreSession]);
+
+  const retrySession = useCallback(
+    () => restoreSession({ retry: true }),
+    [restoreSession]
+  );
 
   // Login customer.
   async function login(email, password) {
@@ -45,8 +105,10 @@ export function AuthProvider({ children }) {
       body: JSON.stringify({ email, password }),
     });
 
-    localStorage.setItem("shopora_token", response.token);
+    localStorage.setItem(AUTH_TOKEN_KEY, response.token);
     setUser(response.user);
+    setSessionStatus(SESSION_STATUS.AUTHENTICATED);
+    setRetrying(false);
 
     return response;
   }
@@ -65,19 +127,24 @@ export function AuthProvider({ children }) {
   // another revocation event (password reset, role/status change, logout
   // elsewhere) increments the account's token version.
   function logout() {
-    if (localStorage.getItem("shopora_token")) {
+    if (localStorage.getItem(AUTH_TOKEN_KEY)) {
       apiRequest("/api/auth/logout", { method: "POST" }).catch(() => {});
     }
 
-    localStorage.removeItem("shopora_token");
+    localStorage.removeItem(AUTH_TOKEN_KEY);
     setUser(null);
+    setSessionStatus(SESSION_STATUS.UNAUTHENTICATED);
+    setRetrying(false);
   }
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        loading,
+        loading: sessionStatus === SESSION_STATUS.LOADING,
+        sessionStatus,
+        retrying,
+        retrySession,
         login,
         register,
         logout,

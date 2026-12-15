@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { useToast } from "../context/ToastContext";
 import { apiRequest } from "../services/api";
 
 function money(value) {
@@ -13,33 +12,34 @@ function money(value) {
 
 export default function OrderDetails() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { user } = useAuth();
-  const toast = useToast();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
+  const loadOrder = useCallback(async () => {
     if (!user) {
-      navigate("/login", { state: { from: `/orders/${id}` }, replace: true });
+      setLoading(false);
       return;
     }
-    (async () => {
-      setLoading(true);
-      setError("");
-      try {
-        const response = await apiRequest(`/api/orders/${id}`);
-        setOrder(response.data);
-      } catch (err) {
-        const message = err.message || "Unable to load order.";
-        setError(message);
-        toast.error(message);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [id, user, navigate, toast]);
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await apiRequest(`/api/orders/${id}`);
+      setOrder(response.data);
+    } catch (err) {
+      setError(err.message || "Unable to load order.");
+    } finally {
+      setLoading(false);
+    }
+  }, [id, user]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- load order after session restoration
+    loadOrder();
+  }, [loadOrder]);
 
   if (!user) return null;
 
@@ -55,9 +55,20 @@ export default function OrderDetails() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center">
         <h1 className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white">{error || "Order not found"}</h1>
-        <Link to="/orders" className="mt-6 inline-block rounded-full bg-violet-700 dark:bg-violet-600 px-6 py-3 text-xs sm:text-sm font-semibold text-white">
-          Back to orders
-        </Link>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          {error && (
+            <button
+              type="button"
+              onClick={loadOrder}
+              className="rounded-full bg-violet-700 px-6 py-3 text-xs sm:text-sm font-semibold text-white dark:bg-violet-600"
+            >
+              Try again
+            </button>
+          )}
+          <Link to="/orders" className="inline-block rounded-full border border-slate-300 px-6 py-3 text-xs sm:text-sm font-semibold text-slate-900 dark:border-slate-600 dark:text-white">
+            Back to orders
+          </Link>
+        </div>
       </div>
     );
   }

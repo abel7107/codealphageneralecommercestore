@@ -1,8 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { apiRequest } from "../../services/api";
 import PageHeader from "../../components/admin/PageHeader";
-import { useToast } from "../../context/ToastContext";
 
 const RANGES = [
   { value: "today", label: "Today" },
@@ -47,24 +46,29 @@ function BarChart({ items, valueKey, labelKey, color = "bg-violet-700 dark:bg-vi
 }
 
 export default function AdminAnalytics() {
-  const toast = useToast();
   const [range, setRange] = useState("30d");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  const loadAnalytics = useCallback(async () => {
+    setLoading(true);
+    setLoadError("");
+
+    try {
+      const response = await apiRequest(`/api/admin/analytics/overview?range=${range}`);
+      setData(response.data);
+    } catch (err) {
+      setLoadError(err.message || "Unable to load analytics.");
+    } finally {
+      setLoading(false);
+    }
+  }, [range]);
 
   useEffect(() => {
-    (async () => {
-      setLoading(true);
-      try {
-        const response = await apiRequest(`/api/admin/analytics/overview?range=${range}`);
-        setData(response.data);
-      } catch (err) {
-        toast.error(err.message || "Unable to load analytics.");
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [range, toast]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- load analytics for the selected range
+    loadAnalytics();
+  }, [loadAnalytics]);
 
   const maxDailyOrders = Math.max(...(data?.dailyRevenue || []).map((item) => item.orders || 0), 1);
 
@@ -88,7 +92,19 @@ export default function AdminAnalytics() {
         }
       />
 
-      {loading ? (
+      {loadError ? (
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center dark:border-red-900 dark:bg-red-950/30">
+          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">We couldn't load analytics</h2>
+          <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">{loadError}</p>
+          <button
+            type="button"
+            onClick={loadAnalytics}
+            className="mt-5 rounded-xl bg-violet-700 px-5 py-3 text-xs sm:text-sm font-semibold text-white dark:bg-violet-600"
+          >
+            Try again
+          </button>
+        </div>
+      ) : loading ? (
         <div className="flex min-h-48 items-center justify-center gap-3 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
           <LoaderCircle className="animate-spin" size={22} />
           Loading analytics...

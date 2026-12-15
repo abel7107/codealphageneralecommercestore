@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Plus,
   Search,
@@ -13,10 +13,16 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 
-import { API_URL, apiRequest, getImageUrl } from "../../services/api";
+import { apiRequest, getImageUrl } from "../../services/api";
 import PageHeader from "../../components/admin/PageHeader";
 import StatusBadge from "../../components/admin/StatusBadge";
 import { useToast } from "../../context/ToastContext";
+import {
+  validateMaxLength,
+  validatePrice,
+  validateRequired,
+  validateStock,
+} from "../../utils/validation";
 
 const emptyForm = {
   name: "",
@@ -53,16 +59,22 @@ export default function Products() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+
+  const savingRef = useRef(false);
+  const deletingRef = useRef(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  const [formErrors, setFormErrors] = useState({});
   const [imageFile, setImageFile] = useState(null);
 
   const fetchProducts = useCallback(async () => {
     setLoading(true);
-    setError("");
+    setLoadError("");
 
     try {
       const params = new URLSearchParams({
@@ -86,7 +98,7 @@ export default function Products() {
 
       setProducts(response.data || []);
     } catch (err) {
-      setError(err.message || "Unable to load products.");
+      setLoadError(err.message || "Unable to load products.");
     } finally {
       setLoading(false);
     }
@@ -97,7 +109,7 @@ export default function Products() {
       const response = await apiRequest("/api/categories");
       setCategories(response.data || []);
     } catch (err) {
-      setError(err.message || "Unable to load categories.");
+      setLoadError(err.message || "Unable to load categories.");
     }
   }
 
@@ -123,6 +135,7 @@ export default function Products() {
   function openCreateModal() {
     setEditingProduct(null);
     setForm(emptyForm);
+    setFormErrors({});
     setImageFile(null);
     setError("");
     setModalOpen(true);
@@ -142,6 +155,7 @@ export default function Products() {
       isActive: product.isActive ?? true,
     });
     setImageFile(null);
+    setFormErrors({});
 
     setError("");
     setModalOpen(true);
@@ -153,6 +167,7 @@ export default function Products() {
     setModalOpen(false);
     setEditingProduct(null);
     setForm(emptyForm);
+    setFormErrors({});
     setImageFile(null);
   }
 
@@ -166,51 +181,60 @@ export default function Products() {
         ? { slug: createSlug(value) }
         : {}),
     }));
+
+    setFormErrors((current) => ({
+      ...current,
+      [name]: undefined,
+    }));
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (savingRef.current) return;
+
     setError("");
 
-    if (!form.name.trim() || !form.categoryId || !form.price) {
-      setError("Please complete the product name, price, and category.");
+    const nextErrors = {};
+    const nameError =
+      validateRequired(form.name, "Product name") ||
+      validateMaxLength(form.name, 120, "Product name");
+    const slugError =
+      validateRequired(form.slug, "Product slug") ||
+      (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(form.slug.trim())
+        ? "Use lowercase letters, numbers, and hyphens only."
+        : "");
+    const categoryError = validateRequired(form.categoryId, "Category");
+    const priceError = validatePrice(form.price);
+    const stockError = validateStock(form.stock);
+
+    if (nameError) nextErrors.name = nameError;
+    if (slugError) nextErrors.slug = slugError;
+    if (categoryError) nextErrors.categoryId = categoryError;
+    if (priceError) nextErrors.price = priceError;
+    if (stockError) nextErrors.stock = stockError;
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFormErrors(nextErrors);
       return;
     }
 
     const price = Number(form.price);
     const stock = Number(form.stock);
 
-    if (!Number.isFinite(price) || price <= 0) {
-      setError("Price must be greater than zero.");
-      return;
-    }
-
-    if (!Number.isSafeInteger(stock) || stock < 0) {
-      setError("Stock must be a whole number of zero or greater.");
-      return;
-    }
-
+    savingRef.current = true;
     setSaving(true);
 
     let imageUrl = form.imageUrl.trim() || null;
 
     try {
       if (imageFile) {
-        const token = localStorage.getItem("shopora_token");
         const formData = new FormData();
         formData.append("image", imageFile);
 
-        const uploadResponse = await fetch(`${API_URL}/api/uploads/product-image`, {
+        const uploadData = await apiRequest("/api/uploads/product-image", {
           method: "POST",
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
           body: formData,
         });
-
-        const uploadData = await uploadResponse.json();
-
-        if (!uploadResponse.ok) {
-          throw new Error(uploadData.message || "Unable to upload image.");
-        }
 
         imageUrl = uploadData.data.url;
       }
@@ -245,23 +269,29 @@ export default function Products() {
       setModalOpen(false);
       setEditingProduct(null);
       setForm(emptyForm);
+      setFormErrors({});
       setImageFile(null);
 
       await fetchProducts();
     } catch (err) {
       toast.error(err.message || "Unable to save product.");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }
 
   async function handleDelete(product) {
+    if (deletingRef.current !== null) return;
+
     const confirmed = window.confirm(
       `Are you sure you want to delete "${product.name}"? This action cannot be undone.`
     );
 
     if (!confirmed) return;
 
+    deletingRef.current = product.id;
+    setDeletingId(product.id);
     setError("");
 
     try {
@@ -273,6 +303,9 @@ export default function Products() {
       await fetchProducts();
     } catch (err) {
       toast.error(err.message || "Unable to delete product.");
+    } finally {
+      deletingRef.current = null;
+      setDeletingId(null);
     }
   }
 
@@ -380,7 +413,19 @@ export default function Products() {
           </div>
         </div>
 
-        {loading ? (
+        {loadError ? (
+          <div className="flex min-h-48 flex-col items-center justify-center px-5 text-center">
+            <h3 className="font-semibold text-slate-800 dark:text-slate-100">We couldn't load products</h3>
+            <p className="mt-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">{loadError}</p>
+            <button
+              type="button"
+              onClick={fetchProducts}
+              className="mt-5 rounded-xl bg-violet-700 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white dark:bg-violet-600"
+            >
+              Try again
+            </button>
+          </div>
+        ) : loading ? (
           <div className="flex min-h-48 items-center justify-center gap-3 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
             <LoaderCircle className="animate-spin" size={22} />
             Loading products...
@@ -482,9 +527,14 @@ export default function Products() {
                         <button
                           onClick={() => handleDelete(product)}
                           title="Delete product"
-                          className="rounded-lg p-2 text-red-500 transition hover:bg-red-50 dark:bg-red-900/30"
+                          disabled={deletingId === product.id}
+                          className="rounded-lg p-2 text-red-500 transition hover:bg-red-50 disabled:opacity-40 dark:bg-red-900/30"
                         >
-                          <Trash2 size={18} />
+                          {deletingId === product.id ? (
+                            <LoaderCircle size={18} className="animate-spin" />
+                          ) : (
+                            <Trash2 size={18} />
+                          )}
                         </button>
                       </div>
                     </td>
@@ -533,14 +583,20 @@ export default function Products() {
                     Product Name *
                   </label>
                   <input
+                    id="product-name"
                     name="name"
                     value={form.name}
                     onChange={updateField}
                     required
                     maxLength={120}
+                    aria-invalid={Boolean(formErrors.name)}
+                    aria-describedby={formErrors.name ? "product-name-error" : undefined}
                     placeholder="e.g. Wireless Headphones"
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-3 text-xs sm:text-sm outline-none focus:border-violet-500"
                   />
+                  {formErrors.name && (
+                    <p id="product-name-error" className="mt-1 text-xs text-red-600 dark:text-red-400">{formErrors.name}</p>
+                  )}
                 </div>
 
                 <div className="sm:col-span-2">
@@ -548,15 +604,21 @@ export default function Products() {
                     Product Slug *
                   </label>
                   <input
+                    id="product-slug"
                     name="slug"
                     value={form.slug}
                     onChange={updateField}
                     required
                     pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
                     title="Use lowercase letters, numbers, and hyphens only."
+                    aria-invalid={Boolean(formErrors.slug)}
+                    aria-describedby={formErrors.slug ? "product-slug-error" : undefined}
                     placeholder="wireless-headphones"
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-3 text-xs sm:text-sm outline-none focus:border-violet-500"
                   />
+                  {formErrors.slug && (
+                    <p id="product-slug-error" className="mt-1 text-xs text-red-600 dark:text-red-400">{formErrors.slug}</p>
+                  )}
                   <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
                     Used in product URLs. Lowercase letters and hyphens only.
                   </p>
@@ -567,6 +629,7 @@ export default function Products() {
                     Price (ETB) *
                   </label>
                   <input
+                    id="product-price"
                     type="number"
                     name="price"
                     value={form.price}
@@ -574,9 +637,14 @@ export default function Products() {
                     min="0.01"
                     step="0.01"
                     required
+                    aria-invalid={Boolean(formErrors.price)}
+                    aria-describedby={formErrors.price ? "product-price-error" : undefined}
                     placeholder="1499.99"
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-3 text-xs sm:text-sm outline-none focus:border-violet-500"
                   />
+                  {formErrors.price && (
+                    <p id="product-price-error" className="mt-1 text-xs text-red-600 dark:text-red-400">{formErrors.price}</p>
+                  )}
                 </div>
 
                 <div>
@@ -584,6 +652,7 @@ export default function Products() {
                     Stock Quantity *
                   </label>
                   <input
+                    id="product-stock"
                     type="number"
                     name="stock"
                     value={form.stock}
@@ -591,8 +660,13 @@ export default function Products() {
                     min="0"
                     step="1"
                     required
+                    aria-invalid={Boolean(formErrors.stock)}
+                    aria-describedby={formErrors.stock ? "product-stock-error" : undefined}
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-3 text-xs sm:text-sm outline-none focus:border-violet-500"
                   />
+                  {formErrors.stock && (
+                    <p id="product-stock-error" className="mt-1 text-xs text-red-600 dark:text-red-400">{formErrors.stock}</p>
+                  )}
                 </div>
 
                 <div className="sm:col-span-2">
@@ -600,10 +674,13 @@ export default function Products() {
                     Category *
                   </label>
                   <select
+                    id="product-category"
                     name="categoryId"
                     value={form.categoryId}
                     onChange={updateField}
                     required
+                    aria-invalid={Boolean(formErrors.categoryId)}
+                    aria-describedby={formErrors.categoryId ? "product-category-error" : undefined}
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-xs sm:text-sm outline-none focus:border-violet-500"
                   >
                     <option value="">Select a category</option>
@@ -613,6 +690,9 @@ export default function Products() {
                       </option>
                     ))}
                   </select>
+                  {formErrors.categoryId && (
+                    <p id="product-category-error" className="mt-1 text-xs text-red-600 dark:text-red-400">{formErrors.categoryId}</p>
+                  )}
                 </div>
 
                 <div className="sm:col-span-2">

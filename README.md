@@ -6,8 +6,6 @@ Shopora is a full-stack e-commerce application with a React/Vite storefront and 
 - **Backend:** Express 5, Prisma 7, PostgreSQL
 - **Deployment:** Docker Compose with PostgreSQL, the API, and nginx serving the built frontend and proxying `/api` and `/uploads`
 
-Current `main` (`549a5eb`) contains all merged phase branches: `phase-1-verification`, `phase-2-security-hardening`, `phase-3-checkout-reliability`, and `phase-4-ui-reliability`.
-
 ## Requirements
 
 - Node.js `>=22.18.0` (Node 24 LTS recommended)
@@ -137,80 +135,95 @@ The frontend runs at `http://localhost:5173` and calls the API at `VITE_API_URL`
 
 ## Features
 
-### Phase 1 — Verification and deployment
+### Customer storefront
 
-- Node `>=22.18.0` requirement for Prisma client TypeScript type stripping.
-- Three-container Docker deployment: PostgreSQL, API, and nginx.
-- nginx serves the frontend build and proxies `/api` and `/uploads` to the API.
-- Named volumes for PostgreSQL data (`shopora-db`) and uploaded images (`shopora-uploads`).
-- Startup health checks for database readiness and the API through nginx.
-- Prisma migrations applied on production startup through `npm run start:prod`.
-- GitHub Actions workflow `.github/workflows/docker-smoke.yml` verifies image builds, migrations, nginx proxy, static frontend, CORS allowlist, and production wildcard CORS rejection.
+- Responsive storefront for phones, tablets, and desktop screens, with light and dark themes.
+- Product catalogue with search, category filtering, product images, prices, and stock-aware add-to-cart actions.
+- Guest cart stored in `localStorage` (`shopora_guest_cart`) and persisted server-side after login.
+- Guest cart migration on login with per-item failure reporting and retry.
+- Customer account menu for sign-in, registration, order history, and logout.
+- Checkout, order confirmation, order history, and order detail pages.
 
-### Phase 2 — Security hardening
+### Accounts and authentication
 
-- JWT authentication with `HS256` and 7-day expiry.
-- Token revocation via `User.tokenVersion`: logout increments the version and invalidates all issued tokens.
-- Auth middleware verifies token signature, payload shape, user existence, active status, role, and token version.
-- Passwords hashed with bcrypt cost 12 and validated to 8–72 UTF-8 bytes.
-- Registration/login validation, normalized emails, duplicate-email `409`, and generic login failure messages.
-- Rate limiting on `/api/auth/register` and `/api/auth/login`: 10 requests per 15 minutes.
-- CORS allowlist via comma-separated `CORS_ORIGIN`; wildcard `*` is rejected when `NODE_ENV=production`.
-- Helmet security headers.
-- Upload security:
-  - Admin-only upload endpoint.
-  - MIME type and extension allowlist: JPEG, PNG, WebP, GIF.
-  - Magic-byte signature verification.
-  - Maximum file size 5 MB.
-  - Invalid files are deleted.
-  - Randomized sanitized filenames.
-- Input validation across products, categories, cart, orders, customers, settings, analytics, and uploads.
-- Production startup validates required environment variables and `PORT`.
+- Customer registration and login with form validation.
+- Passwords hashed with bcrypt (cost 12) and validated to 8–72 UTF-8 bytes.
+- JWT authentication using fixed `HS256`, 7-day expiry, and bearer-token middleware.
+- Logout token revocation through `User.tokenVersion`.
+- Auth middleware checks token signature, payload, user existence, active status, role, and token version.
+- Generic login failure messages to avoid account enumeration, normalized emails, and duplicate-email `409` responses.
+- Rate limiting on `/api/auth/register` and `/api/auth/login` (10 requests per 15 minutes).
+- Protected customer and admin routes with redirects and session recovery UI.
 
-### Phase 3 — Checkout and cart reliability
+### Cart and checkout
 
-- Idempotent checkout using the `Idempotency-Key` request header:
-  - Format: `^[A-Za-z0-9._:-]{8,128}$`.
-  - Stores `idempotencyKey` and a SHA-256 `idempotencyFingerprint` of normalized checkout details.
-  - Replaying the same key with identical details returns the existing order (`200`) without duplicating orders or decrementing stock again.
-  - Reusing the key with different details or another user returns `409`.
-- Atomic order transaction:
-  - Re-checks product availability and active status.
-  - Decrements stock with a `stock >= quantity` guard.
-  - Computes subtotal from stored product prices.
-  - Applies shipping fee from `StoreSetting`.
-  - Creates the order and order items.
-  - Clears the user's cart when ordering from the cart.
-- Concurrent checkout requests using the same key are handled through unique-constraint conflict recovery.
-- `POST /api/cart/reconcile` removes only quantities purchased by an order, preserving items added after checkout. `Order.cartClearedAt` makes reconciliation idempotent.
-- Order status lifecycle and admin updates:
+- Authenticated server cart and guest local cart support.
+- Cart item add, update, remove, clear, and stock validation.
+- `POST /api/cart/reconcile` removes only purchased quantities after checkout, preserving items added later.
+- Checkout calculates totals from stored product prices and the shipping fee in store settings.
+- Atomic order creation checks active products and stock, creates order items, decrements inventory, and clears the cart.
+- Idempotent checkout using the `Idempotency-Key` header and a SHA-256 fingerprint of normalized checkout details:
+  - Replaying the same key with identical details returns the existing order without duplicate orders or stock decrements.
+  - Reusing a key with different details or from another user returns `409`.
+- Per-user checkout idempotency key and recovery state in `sessionStorage` to resume confirmation after a lost response.
+- Cart recovery and reconciliation after an order is placed.
+- Records the selected payment method (`COD`, `CARD`, `BANK_TRANSFER`) and payment status (`PENDING`, `PAID`, `FAILED`, `REFUNDED`). No online payment gateway is integrated.
+
+### Orders
+
+- Customers can view order confirmation, order history, and individual order details.
+- Admin order listing with search, status, payment status, customer, and date filters.
+- Order detail view with shipping, payment, item, and total information.
+- Controlled status transitions:
   - `PENDING → CONFIRMED | CANCELLED`
   - `CONFIRMED → PROCESSING | CANCELLED`
   - `PROCESSING → SHIPPED | CANCELLED`
   - `SHIPPED → DELIVERED`
   - `DELIVERED` and `CANCELLED` are terminal.
-  - Cancelling an order restores product stock.
-- Frontend:
-  - Guest cart persisted in `localStorage` (`shopora_guest_cart`).
-  - Guest cart migrated to server cart after login with per-item failure reporting and retry.
-  - Checkout idempotency key and recovery state stored per user in `sessionStorage`.
-  - Checkout recovery records order details to resume confirmation if the response is lost.
-  - Pending-state guards prevent duplicate cart mutations.
+- Cancelling an order restores product stock.
 
-### Phase 4 — UI reliability and validation
+### Admin dashboard
 
-- Global `ErrorBoundary` prevents full-app crashes.
-- `ProtectedRoute` enforces authentication and optional admin role.
-- `SessionUnavailable` component for session verification failures with retry.
-- Auth state handles expired sessions and clears invalid tokens.
-- Client-side validation utilities for names, emails, passwords, numbers, prices, stock, and shipping fees.
-- Customer account menu with navigation to orders, checkout, and admin.
-- Home page handles loading, retryable error, and empty catalogue states.
-- Admin pages handle loading and pending states consistently.
-- `NotFound` page for unknown routes.
-- Form validation for login, registration, checkout, and admin forms.
+- Protected `/admin` workspace with role-based access control.
+- Mobile-responsive admin navigation, sidebar, header dropdowns, tables, and modals.
+- Dashboard overview cards and charts for revenue, orders, customers, and products.
+- Analytics views for daily and monthly revenue, orders over time, top categories, best-selling products, and order status breakdown.
+- Product management: create, edit, activate/deactivate, delete (blocked when order items exist), and upload product images.
+- Category management: create, rename, and delete (blocked when products exist).
+- Customer management: search, filter active/disabled accounts, view contact and registration details, total spending, and order history.
+- Store settings: store name, description, contact email and phone, currency, and shipping fee.
+- Admin notifications and toast feedback for successful and failed actions.
+- Form validation and loading/empty/error states across admin pages.
+
+### Reliability and UX
+
+- Global `ErrorBoundary` prevents full-app crashes and offers reload/homepage recovery.
+- `SessionUnavailable` screen with retry for temporary session-verification failures.
+- Global `ProtectedRoute` handles authentication loading, unavailable sessions, login redirects, and admin role checks.
+- Loading, retryable error, and empty states for catalogue and data tables.
+- Client-side validation for names, emails, passwords, numbers, prices, stock, shipping fees, and checkout fields.
 - Toast notifications for success and error feedback.
+- Responsive mobile layout with scrollable mobile navigation, safe viewport heights, touch-friendly controls, and iOS input-zoom prevention.
 - Responsive light/dark theme.
+
+### Security and input protection
+
+- Helmet security headers.
+- CORS allowlist from comma-separated `CORS_ORIGIN`; wildcard `*` is rejected when `NODE_ENV=production`.
+- Admin-only authorization on product, category, order, customer, analytics, settings, and upload management routes.
+- Upload endpoint validation: admin-only access, JPEG/PNG/WebP/GIF allowlist, extension and magic-byte checks, 5 MB maximum size, randomized sanitized filenames, and deletion of invalid files.
+- Input validation for authentication, products, categories, cart, orders, customers, settings, analytics, and uploads.
+- Parameterized ORM queries through Prisma and atomic stock updates inside order transactions.
+- Production startup validation for required environment variables and `PORT`.
+
+### Deployment and operations
+
+- Docker Compose stack with PostgreSQL, the API, and nginx serving the built frontend and proxying `/api` and `/uploads`.
+- Named volumes for PostgreSQL data (`shopora-db`) and uploaded images (`shopora-uploads`).
+- Health checks for PostgreSQL readiness and API availability through nginx.
+- Prisma migrations applied on production startup through `npm run start:prod`.
+- GitHub Actions workflow `.github/workflows/docker-smoke.yml` builds the service images and runs a full-stack smoke test covering migrations, nginx, API proxy, static frontend, and CORS behavior.
+- Node.js `>=22.18.0` requirement for Prisma client TypeScript type stripping and graceful server shutdown with Prisma disconnect.
 
 ## Data model
 
@@ -454,7 +467,7 @@ Production checks:
 
 ## Testing
 
-Backend unit tests use mocked Prisma and never touch a database. Frontend tests cover UI reliability, auth, cart, checkout recovery, and validation.
+Backend unit tests use mocked Prisma and never touch a database. Frontend tests cover UI reliability, mobile navigation, authentication, cart behavior, checkout recovery, and validation.
 
 ```bash
 cd backend
@@ -467,7 +480,7 @@ npm test
 Current results:
 
 - Backend: 10 test files, 91 tests passing.
-- Frontend: 12 vitest files, 38 tests passing, plus 4 `node:test` cases for checkout recovery scoping.
+- Frontend: 12 vitest files, 39 tests passing, plus 4 `node:test` cases for checkout recovery scoping.
 
 ### Lint and build checks
 

@@ -20,9 +20,9 @@ export default function AdminHeader({ title, description, onMenuClick }) {
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 backdrop-blur">
-      <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-5">
+      <div className="flex h-14 items-center justify-between gap-2 px-3 sm:gap-3 sm:px-5">
         {/* Left: menu + title */}
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <button
             onClick={onMenuClick}
             className="rounded-lg p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 lg:hidden"
@@ -48,7 +48,7 @@ export default function AdminHeader({ title, description, onMenuClick }) {
         </div>
 
         {/* Right: actions */}
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
           <button
             onClick={toggleTheme}
             className="rounded-lg p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
@@ -79,7 +79,7 @@ export default function AdminHeader({ title, description, onMenuClick }) {
                   className="fixed inset-0 z-40"
                   aria-label="Close notifications"
                 />
-                <div className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg sm:w-80">
+                <div className="fixed left-3 right-3 top-14 z-50 mt-2 w-auto overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg sm:absolute sm:left-auto sm:right-0 sm:top-full sm:w-80">
                   <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 px-4 py-3">
                     <p className="text-sm font-bold text-slate-900 dark:text-white">Notifications</p>
                     {unreadCount > 0 && (
@@ -107,7 +107,7 @@ export default function AdminHeader({ title, description, onMenuClick }) {
                         >
                           <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${item.read ? "bg-slate-300 dark:bg-slate-600" : "bg-violet-600"}`} />
                           <span className="min-w-0 flex-1">
-                            <span className="block text-xs font-medium text-slate-800 dark:text-slate-100">
+                            <span className="block break-words text-xs font-medium text-slate-800 dark:text-slate-100">
                               {item.message}
                             </span>
                             <span className="mt-1 block text-[10px] uppercase tracking-wide text-slate-400 dark:text-slate-500">
@@ -124,7 +124,7 @@ export default function AdminHeader({ title, description, onMenuClick }) {
           </div>
           <button
             onClick={() => navigate("/admin/settings")}
-            className="rounded-lg p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
+            className="hidden rounded-lg p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 sm:inline-flex"
             aria-label="Settings"
           >
             <Settings size={18} />
@@ -136,7 +136,7 @@ export default function AdminHeader({ title, description, onMenuClick }) {
                 setProfileOpen((v) => !v);
                 setNotificationsOpen(false);
               }}
-              className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-900"
+              className="flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-1.5 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-900 sm:px-2"
             >
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-violet-100 text-violet-700 dark:text-violet-400">
                 <UserRound size={16} />
@@ -155,7 +155,7 @@ export default function AdminHeader({ title, description, onMenuClick }) {
                   className="fixed inset-0 z-40"
                   aria-label="Close profile menu"
                 />
-                <div className="absolute right-0 top-full z-50 mt-2 w-48 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-1.5 shadow-lg">
+                <div className="fixed left-3 right-3 top-14 z-50 mt-2 w-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-1.5 shadow-lg sm:absolute sm:left-auto sm:right-0 sm:top-full sm:w-48">
                   <button
                     onClick={() => {
                       setProfileOpen(false);

@@ -169,8 +169,8 @@ export default function AdminOrders() {
       />
 
       {/* Filters */}
-      <section className="grid gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm lg:grid-cols-5">
-        <div className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-3">
+      <section className="grid gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
+        <div className="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-3 sm:col-span-2 lg:col-span-1">
           <Search size={18} className="text-slate-400 dark:text-slate-500" />
           <input
             value={search}
@@ -189,7 +189,7 @@ export default function AdminOrders() {
             setStatusFilter(e.target.value);
             setPage(1);
           }}
-          className="rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm"
+          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm"
         >
           <option value="">All statuses</option>
           {ORDER_STATUSES.map((status) => (
@@ -205,7 +205,7 @@ export default function AdminOrders() {
             setPaymentFilter(e.target.value);
             setPage(1);
           }}
-          className="rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm"
+          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm"
         >
           <option value="">All payments</option>
           {PAYMENT_STATUSES.map((status) => (
@@ -222,7 +222,7 @@ export default function AdminOrders() {
             setStartDate(e.target.value);
             setPage(1);
           }}
-          className="rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm"
+          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm"
         />
 
         <input
@@ -232,7 +232,7 @@ export default function AdminOrders() {
             setEndDate(e.target.value);
             setPage(1);
           }}
-          className="rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm"
+          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm"
         />
       </section>
 
@@ -341,25 +341,25 @@ export default function AdminOrders() {
 
       {/* Details modal */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-950/60 dark:bg-black/60 p-4">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-950/60 dark:bg-black/60 p-3 sm:p-4">
           <div className="my-auto w-full max-w-4xl rounded-2xl bg-white dark:bg-slate-800 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 px-6 py-5">
-              <div>
-                <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white">
-                  {detailsLoading ? "Loading order details" : `Order ${selectedOrder.orderNumber}`}
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700 px-4 py-4 sm:px-6 sm:py-5">
+              <div className="min-w-0">
+                <h2 className="break-words text-base sm:text-xl font-bold text-slate-900 dark:text-white">
+                  {detailsLoading ? "Loading order details" : <><span>Order </span><span className="break-all">{selectedOrder.orderNumber}</span></>}
                 </h2>
                 {!detailsLoading && (
-                  <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                  <p className="mt-1 break-words text-xs sm:text-sm text-slate-500 dark:text-slate-400">
                     {selectedOrder.user?.name} · {new Date(selectedOrder.createdAt).toLocaleString()}
                   </p>
                 )}
               </div>
-              <button onClick={closeDetails} disabled={updating} className="rounded-lg p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+              <button onClick={closeDetails} disabled={updating} className="shrink-0 rounded-lg p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <X size={21} />
               </button>
             </div>
 
-            <div className="max-h-[75vh] overflow-y-auto p-5">
+            <div className="max-h-[75vh] overflow-y-auto p-4 sm:p-5">
               {detailsLoading ? (
                 <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
                   <LoaderCircle className="animate-spin" size={20} />
@@ -415,13 +415,13 @@ export default function AdminOrders() {
                               <span className="text-xs text-slate-400 dark:text-slate-500">No image</span>
                             )}
                           </div>
-                          <div className="flex-1">
-                            <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">{item.productName}</p>
+                          <div className="min-w-0 flex-1">
+                            <p className="break-words text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">{item.productName}</p>
                             <p className="text-xs text-slate-500 dark:text-slate-400">
                               {item.quantity} × {money(item.unitPrice)}
                             </p>
                           </div>
-                          <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">{money(item.subtotal)}</p>
+                          <p className="shrink-0 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">{money(item.subtotal)}</p>
                         </div>
                       ))}
                     </div>
@@ -483,7 +483,7 @@ export default function AdminOrders() {
                           (nextStatus === selectedOrder.status &&
                             nextPaymentStatus === selectedOrder.paymentStatus)
                         }
-                        className="rounded-xl bg-violet-700 dark:bg-violet-600 px-5 py-3 text-xs sm:text-sm font-semibold text-white disabled:opacity-50"
+                        className="w-full rounded-xl bg-violet-700 dark:bg-violet-600 px-5 py-3 text-xs sm:w-auto sm:text-sm font-semibold text-white disabled:opacity-50"
                       >
                         {updating ? "Updating..." : "Update order"}
                       </button>

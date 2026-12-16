@@ -53,9 +53,10 @@ export default function AdminSidebar({ open, onClose, collapsed, onToggleCollaps
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 transition-all duration-300 lg:translate-x-0 ${
+        aria-label="Admin navigation"
+        className={`fixed inset-y-0 left-0 z-50 flex h-dvh max-w-[85vw] w-60 flex-col border-r border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 transition-all duration-300 lg:h-dvh lg:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
-        } ${collapsed ? "w-16" : "w-60"} lg:h-screen`}
+        } ${collapsed ? "lg:w-16" : "lg:w-60"}`}
       >
         {/* Brand */}
         <div className="flex h-14 items-center justify-between border-b border-slate-100 dark:border-slate-700 px-3">
@@ -63,12 +64,10 @@ export default function AdminSidebar({ open, onClose, collapsed, onToggleCollaps
             <Link to="/admin" aria-label="Shopora home" className="flex h-9 w-9 shrink-0 items-center justify-center">
               <img src="/assets/icons/shoporalogo.jpeg" alt="Shopora" className="h-9 w-9 shrink-0" />
             </Link>
-            {!collapsed && (
-              <div className="min-w-0">
-                <h1 className="truncate text-sm sm:text-base font-black tracking-tight text-slate-900 dark:text-white">shopora.</h1>
-                <p className="truncate text-xs text-slate-400 dark:text-slate-500">Administration</p>
-              </div>
-            )}
+            <div className={`min-w-0 ${collapsed ? "lg:hidden" : ""}`}>
+              <h1 className="truncate text-sm sm:text-base font-black tracking-tight text-slate-900 dark:text-white">shopora.</h1>
+              <p className="truncate text-xs text-slate-400 dark:text-slate-500">Administration</p>
+            </div>
           </div>
           <button
             onClick={onClose}
@@ -87,14 +86,12 @@ export default function AdminSidebar({ open, onClose, collapsed, onToggleCollaps
         </div>
 
         {/* Nav */}
-        <div className="flex-1 overflow-y-auto px-2.5 py-3">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-2.5 py-3">
           {sections.map((section) => (
             <div key={section.title} className="mb-4">
-              {!collapsed && (
-                <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500">
-                  {section.title}
-                </p>
-              )}
+              <p className={`mb-2 px-3 text-[11px] font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500 ${collapsed ? "lg:hidden" : ""}`}>
+                {section.title}
+              </p>
               <nav className="space-y-1">
                 {section.items.map(({ name, path, Icon }) => (
                   <NavLink
@@ -110,7 +107,7 @@ export default function AdminSidebar({ open, onClose, collapsed, onToggleCollaps
                         active
                           ? "bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-400"
                           : "text-slate-500 dark:text-slate-400 hover:bg-white dark:bg-slate-800 hover:text-violet-700 dark:text-violet-400 hover:shadow-sm"
-                      } ${collapsed ? "justify-center" : ""}`;
+                      } ${collapsed ? "lg:justify-center" : ""}`;
                     }}
                   >
                     {({ isActive }) => {
@@ -118,10 +115,10 @@ export default function AdminSidebar({ open, onClose, collapsed, onToggleCollaps
                       const active = isSettingsGroup ? (isActive && name === "Settings") : isActive;
                       return (
                         <>
-                          <Icon size={19} className={active ? "text-violet-700 dark:text-violet-400" : "text-slate-400 dark:text-slate-500 group-hover:text-violet-700 dark:text-violet-400"} />
-                          {!collapsed && <span className="truncate">{name}</span>}
-                          {active && !collapsed && (
-                            <span className="ml-auto h-1.5 w-1.5 rounded-full bg-violet-700 dark:bg-violet-600" />
+                          <Icon size={19} className={`shrink-0 ${active ? "text-violet-700 dark:text-violet-400" : "text-slate-400 dark:text-slate-500 group-hover:text-violet-700 dark:text-violet-400"}`} />
+                          <span className={`truncate ${collapsed ? "lg:hidden" : ""}`}>{name}</span>
+                          {active && (
+                            <span className={`ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-violet-700 dark:bg-violet-600 ${collapsed ? "lg:hidden" : ""}`} />
                           )}
                         </>
                       );
@@ -135,13 +132,12 @@ export default function AdminSidebar({ open, onClose, collapsed, onToggleCollaps
 
         {/* Footer */}
         <div className="border-t border-slate-100 dark:border-slate-700 p-4">
-          {!collapsed ? (
-            <div className="space-y-2">
-              <p className="text-xs text-slate-400 dark:text-slate-500">Shopora Admin Panel</p>
-              <p className="text-xs text-slate-300 dark:text-slate-600">Version 1.0.0</p>
-            </div>
-          ) : (
-            <div className="flex justify-center">
+          <div className={`space-y-2 ${collapsed ? "lg:hidden" : ""}`}>
+            <p className="text-xs text-slate-400 dark:text-slate-500">Shopora Admin Panel</p>
+            <p className="text-xs text-slate-300 dark:text-slate-600">Version 1.0.0</p>
+          </div>
+          {collapsed && (
+            <div className="hidden justify-center lg:flex">
               <span className="text-[10px] text-slate-300 dark:text-slate-600">v1</span>
             </div>
           )}

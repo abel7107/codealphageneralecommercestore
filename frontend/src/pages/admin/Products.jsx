@@ -548,10 +548,10 @@ export default function Products() {
 
       {/* Create / Edit modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-950/60 dark:bg-black/60 p-4">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-950/60 dark:bg-black/60 p-3 sm:p-4">
           <div className="my-auto w-full max-w-2xl rounded-2xl bg-white dark:bg-slate-800 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 px-6 py-5">
-              <div>
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700 px-4 py-4 sm:px-6 sm:py-5">
+              <div className="min-w-0">
                 <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white">
                   {editingProduct ? "Edit Product" : "Add New Product"}
                 </h2>
@@ -563,14 +563,14 @@ export default function Products() {
               <button
                 onClick={closeModal}
                 disabled={saving}
-                className="rounded-lg p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
+                className="shrink-0 rounded-lg p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
                 aria-label="Close form"
               >
                 <X size={21} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5 p-5">
+            <form onSubmit={handleSubmit} className="max-h-[75vh] space-y-5 overflow-y-auto p-4 sm:p-5">
               {error && (
                 <div className="rounded-xl border border-red-200 bg-red-50 dark:bg-red-900/30 p-3 text-xs sm:text-sm text-red-700 dark:text-red-400">
                   {error}
@@ -760,7 +760,7 @@ export default function Products() {
                   type="button"
                   onClick={closeModal}
                   disabled={saving}
-                  className="rounded-xl border border-slate-200 dark:border-slate-700 px-5 py-3 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-900 disabled:opacity-50"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 px-5 py-3 text-center text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-900 disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -768,7 +768,7 @@ export default function Products() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-violet-700 dark:bg-violet-600 px-6 py-3 text-xs sm:text-sm font-semibold text-white hover:bg-violet-800 disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-700 dark:bg-violet-600 px-6 py-3 text-xs sm:w-auto sm:text-sm font-semibold text-white hover:bg-violet-800 disabled:opacity-60"
                 >
                   {saving && <LoaderCircle size={17} className="animate-spin" />}
                   {saving

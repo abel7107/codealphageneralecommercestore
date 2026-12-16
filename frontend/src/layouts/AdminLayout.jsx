@@ -8,7 +8,7 @@ export default function AdminLayout() {
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <div className="h-screen overflow-hidden bg-slate-50 dark:bg-slate-900">
+    <div className="h-dvh overflow-hidden bg-slate-50 dark:bg-slate-900">
       <AdminSidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -25,7 +25,7 @@ export default function AdminLayout() {
           title="Admin workspace"
           onMenuClick={() => setSidebarOpen(true)}
         />
-        <main className="flex-1 overflow-y-auto px-4 py-5 sm:px-5 sm:py-6">
+        <main className="flex-1 overflow-y-auto px-3 py-4 sm:px-5 sm:py-6">
           <div className="mx-auto max-w-7xl">
             <Outlet />
           </div>

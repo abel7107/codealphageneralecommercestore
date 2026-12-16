@@ -3,7 +3,7 @@ import { Home, Search } from "lucide-react";
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 text-center dark:bg-slate-900">
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-slate-50 px-4 py-10 text-center dark:bg-slate-900">
       <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800">
         <Search size={30} className="text-slate-400 dark:text-slate-500" />
       </div>

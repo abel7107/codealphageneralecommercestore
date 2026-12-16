@@ -179,16 +179,18 @@ export function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+    <div className="min-h-dvh overflow-x-clip bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
         
         
 
       <header className="sticky top-0 z-30 border-b border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4 lg:px-8">
           <button
             className="rounded-lg p-2 lg:hidden"
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label="Toggle menu"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-navigation"
           >
             {menuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
@@ -247,16 +249,21 @@ export function HomePage() {
         </div>
 
         {menuOpen && (
-          <nav className="flex flex-col gap-4 border-t border-slate-100 dark:border-slate-700 px-6 py-5 text-xs sm:text-sm lg:hidden">
-            <a href="#home" onClick={() => setMenuOpen(false)}>Home</a>
-            <a href="#products" onClick={() => setMenuOpen(false)}>Shop</a>
-            <a href="#categories" onClick={() => setMenuOpen(false)}>Categories</a>
-            <a href="#benefits" onClick={() => setMenuOpen(false)}>Why Shopora?</a>
+          <nav
+            id="mobile-navigation"
+            aria-label="Mobile navigation"
+            className="flex max-h-[calc(100dvh-4rem)] flex-col gap-3 overflow-y-auto overscroll-contain border-t border-slate-100 dark:border-slate-700 px-4 py-4 text-xs sm:px-6 sm:text-sm lg:hidden"
+          >
+            <a href="#home" onClick={() => setMenuOpen(false)} className="py-1.5">Home</a>
+            <a href="#products" onClick={() => setMenuOpen(false)} className="py-1.5">Shop</a>
+            <a href="#categories" onClick={() => setMenuOpen(false)} className="py-1.5">Categories</a>
+            <a href="#benefits" onClick={() => setMenuOpen(false)} className="py-1.5">Why Shopora?</a>
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search products..."
-              className="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 outline-slate-500"
+              aria-label="Search products"
+              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 outline-slate-500"
             />
             <CustomerAccountMenu variant="mobile" onNavigate={() => setMenuOpen(false)} />
           </nav>
@@ -367,7 +374,7 @@ export function HomePage() {
             </div>
 
             {productsLoading ? (
-              <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4" aria-label="Loading products">
+              <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4" aria-label="Loading products">
                 {Array.from({ length: 8 }).map((_, index) => (
                   <div key={index} className="animate-pulse">
                     <div className="aspect-4/4.5 rounded-2xl bg-slate-200 dark:bg-slate-700" />
@@ -406,7 +413,7 @@ export function HomePage() {
                 </button>
               </div>
             ) : (
-            <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
+            <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
               {filteredProducts.map((product) => (
                 <article key={product.id} className="group min-w-0">
                   <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-800">
@@ -508,17 +515,17 @@ export function HomePage() {
 
 {cartOpen && (
   <div className="fixed inset-0 z-50 overflow-y-auto bg-white dark:bg-slate-800">
-   <div className="mx-auto min-h-screen max-w-7xl px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
+   <div className="mx-auto min-h-dvh max-w-7xl px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
 
       {/* Cart Header */}
-      <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-5">
-        <a href="#home" className="flex items-center" aria-label="Shopora home">
+      <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700 pb-4 sm:pb-5">
+        <a href="#home" className="flex shrink-0 items-center" aria-label="Shopora home">
           <img src="/assets/icons/shoporalogo.jpeg" alt="Shopora" className="h-9 w-9 sm:h-10 sm:w-10" />
         </a>
 
         <button
          onClick={continueShopping}
-          className="flex items-center gap-2 rounded-full border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs sm:text-sm font-medium transition hover:bg-slate-100 dark:hover:bg-slate-700"
+          className="flex min-h-10 items-center gap-2 rounded-full border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs sm:px-4 sm:text-sm font-medium transition hover:bg-slate-100 dark:hover:bg-slate-700"
         >
           <X size={16} />
           Continue shopping
@@ -631,7 +638,7 @@ export function HomePage() {
                     <img
                       src={getImageUrl(item.imageUrl || item.image) || "/assets/images/products/headphones.jpg"}
                       alt={item.name}
-                      className="h-20 w-20 shrink-0 rounded-xl bg-slate-50 dark:bg-slate-900 object-cover sm:h-16 sm:w-16"
+                      className="h-16 w-16 shrink-0 rounded-xl bg-slate-50 dark:bg-slate-900 object-cover"
                     />
 
                     <div className="min-w-0">

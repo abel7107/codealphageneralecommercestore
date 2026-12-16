@@ -286,7 +286,7 @@ export default function Checkout() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <h1 className="text-xl sm:text-3xl font-bold text-slate-900 dark:text-white">
         Checkout
       </h1>
@@ -308,10 +308,10 @@ export default function Checkout() {
         </div>
       )}
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,0.8fr)]">
+      <div className="mt-6 grid gap-6 sm:mt-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,0.8fr)] lg:gap-8">
         <form
           onSubmit={handleSubmit}
-          className="space-y-6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm"
+          className="space-y-6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm sm:p-6"
         >
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
@@ -495,7 +495,7 @@ export default function Checkout() {
           </button>
         </form>
 
-        <aside className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm">
+        <aside className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm sm:p-6">
           <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
             Order summary
           </h2>
@@ -509,11 +509,11 @@ export default function Checkout() {
                     "/assets/images/products/headphones.jpg"
                   }
                   alt={item.name}
-                  className="h-14 w-14 rounded-lg object-cover"
+                  className="h-14 w-14 shrink-0 rounded-lg object-cover"
                 />
 
-                <div className="flex-1">
-                  <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">
                     {item.name}
                   </p>
 
@@ -522,7 +522,7 @@ export default function Checkout() {
                   </p>
                 </div>
 
-                <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">
+                <p className="shrink-0 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">
                   {money(Number(item.price) * item.quantity)}
                 </p>
               </div>

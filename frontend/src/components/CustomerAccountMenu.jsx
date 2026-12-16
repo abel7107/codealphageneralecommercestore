@@ -21,20 +21,23 @@ export default function CustomerAccountMenu({ variant = "desktop", onNavigate })
 
   if (variant === "mobile") {
     return (
-      <div className="flex flex-col gap-3 border-t border-slate-100 pt-4 dark:border-slate-700">
+      <div className="flex flex-col gap-2 border-t border-slate-100 pt-4 dark:border-slate-700">
         {user ? (
           <>
-            <Link to="/orders" onClick={closeMenu} className="flex items-center gap-2">
+            <p className="truncate px-1 pb-1 text-xs text-slate-500 dark:text-slate-400">
+              {user.name || user.email}
+            </p>
+            <Link to="/orders" onClick={closeMenu} className="flex items-center gap-2 py-1.5">
               <Package size={17} /> My orders
             </Link>
-            <button type="button" onClick={handleLogout} className="flex items-center gap-2 text-left">
+            <button type="button" onClick={handleLogout} className="flex items-center gap-2 py-1.5 text-left">
               <LogOut size={17} /> Log out
             </button>
           </>
         ) : (
           <>
-            <Link to="/login" onClick={closeMenu}>Sign in</Link>
-            <Link to="/register" onClick={closeMenu}>Create account</Link>
+            <Link to="/login" onClick={closeMenu} className="py-1.5">Sign in</Link>
+            <Link to="/register" onClick={closeMenu} className="py-1.5">Create account</Link>
           </>
         )}
       </div>

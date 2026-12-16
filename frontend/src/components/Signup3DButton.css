@@ -144,17 +144,19 @@
 
 @media (max-width: 640px) {
   .signup3d-btn {
+    width: 100%;
     min-height: 48px;
-    padding: 0 16px 0 62px;
-    font-size: 1rem;
+    padding: 0 12px 0 60px;
+    font-size: 0.95rem;
+    letter-spacing: 0.04em;
   }
   .signup3d-btn::before,
   .signup3d-circle {
-    width: 50px;
-    height: 50px;
+    width: 48px;
+    height: 48px;
   }
   .signup3d-chevron {
-    font-size: 1.5rem;
+    font-size: 1.45rem;
   }
 }
 

@@ -1,7 +1,7 @@
 export default function Pagination({ page, totalPages, onChange }) {
   if (totalPages <= 1) return null;
   return (
-    <div className="flex items-center justify-center gap-2 pt-2">
+    <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
       <button
         onClick={() => onChange(Math.max(1, page - 1))}
         disabled={page === 1}

@@ -61,7 +61,7 @@ export default function Login() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-slate-50 dark:bg-slate-900 flex items-center justify-center px-4 py-12">
+    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-slate-50 px-4 py-8 dark:bg-slate-900 sm:py-12">
       {/* Animated ecommerce background */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -top-20 -left-20 h-72 w-72 rounded-full bg-violet-300/30 dark:bg-violet-600/20 blur-3xl animate-float" />
@@ -69,7 +69,7 @@ export default function Login() {
         <div className="absolute -bottom-24 left-1/3 h-72 w-72 rounded-full bg-emerald-300/30 dark:bg-emerald-600/20 blur-3xl animate-float" style={{ animationDelay: "4s" }} />
       </div>
 
-      <div className="relative w-full max-w-xs rounded-2xl bg-white dark:bg-slate-800 p-5 shadow-lg">
+      <div className="relative w-full max-w-sm rounded-2xl bg-white p-5 shadow-lg dark:bg-slate-800 sm:p-7">
         <h1 className="text-center text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
           Sign in
         </h1>

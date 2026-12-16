@@ -15,7 +15,7 @@ export default function ProtectedRoute({ requiredRole }) {
   // Wait until the existing login session is checked.
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="flex min-h-dvh items-center justify-center">
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Checking access...</p>
       </div>
     );

@@ -229,7 +229,7 @@ export default function AdminCustomers() {
       </section>
 
       {!loading && totalPages > 1 && (
-        <div className="flex items-center justify-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-3">
           <button
             onClick={() => setPage((current) => Math.max(1, current - 1))}
             disabled={page === 1}
@@ -251,23 +251,23 @@ export default function AdminCustomers() {
       )}
 
       {selectedCustomer && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-950/60 dark:bg-black/60 p-4">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-950/60 dark:bg-black/60 p-3 sm:p-4">
           <div className="my-auto w-full max-w-4xl rounded-2xl bg-white dark:bg-slate-800 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 px-6 py-5">
-              <div>
-                <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700 px-4 py-4 sm:px-6 sm:py-5">
+              <div className="min-w-0">
+                <h2 className="break-words text-base sm:text-xl font-bold text-slate-900 dark:text-white">
                   {detailsLoading ? "Loading customer details" : selectedCustomer.name}
                 </h2>
                 {!detailsLoading && (
-                  <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">{selectedCustomer.email}</p>
+                  <p className="mt-1 break-all text-xs sm:text-sm text-slate-500 dark:text-slate-400">{selectedCustomer.email}</p>
                 )}
               </div>
-              <button onClick={closeDetails} className="rounded-lg p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+              <button onClick={closeDetails} className="shrink-0 rounded-lg p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <X size={21} />
               </button>
             </div>
 
-            <div className="max-h-[75vh] overflow-y-auto p-5">
+            <div className="max-h-[75vh] overflow-y-auto p-4 sm:p-5">
               {detailsLoading ? (
                 <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
                   <LoaderCircle className="animate-spin" size={20} />
@@ -337,14 +337,14 @@ export default function AdminCustomers() {
                     ) : (
                       <div className="mt-3 space-y-3">
                         {customerOrders.map((order) => (
-                          <div key={order.id} className="flex items-center justify-between rounded-xl border border-slate-100 dark:border-slate-700 p-4">
-                            <div>
-                              <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">{order.orderNumber}</p>
+                          <div key={order.id} className="flex flex-col gap-2 rounded-xl border border-slate-100 dark:border-slate-700 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+                            <div className="min-w-0">
+                              <p className="break-all text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">{order.orderNumber}</p>
                               <p className="text-xs text-slate-500 dark:text-slate-400">
                                 {new Date(order.createdAt).toLocaleDateString()} · {order.status}
                               </p>
                             </div>
-                            <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">{money(order.total)}</p>
+                            <p className="shrink-0 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">{money(order.total)}</p>
                           </div>
                         ))}
                       </div>

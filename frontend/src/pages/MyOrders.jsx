@@ -71,7 +71,7 @@ export default function MyOrders() {
   if (!user) return null;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl sm:text-3xl font-bold text-slate-900 dark:text-white">My orders</h1>
@@ -87,7 +87,7 @@ export default function MyOrders() {
             setPage(1);
           }}
           placeholder="Search by order number..."
-          className="flex-1 rounded-lg border border-slate-300 dark:border-slate-600 px-4 py-3 text-xs sm:text-sm outline-none focus:border-slate-900"
+          className="min-w-0 flex-1 rounded-lg border border-slate-300 dark:border-slate-600 px-4 py-3 text-xs sm:text-sm outline-none focus:border-slate-900"
         />
         <select
           value={statusFilter}
@@ -95,7 +95,7 @@ export default function MyOrders() {
             setStatusFilter(e.target.value);
             setPage(1);
           }}
-          className="rounded-lg border border-slate-300 dark:border-slate-600 px-4 py-3 text-xs sm:text-sm outline-none focus:border-slate-900"
+          className="w-full rounded-lg border border-slate-300 dark:border-slate-600 px-4 py-3 text-xs sm:w-auto sm:text-sm outline-none focus:border-slate-900"
         >
           {STATUSES.map((status) => (
             <option key={status} value={status}>
@@ -134,10 +134,10 @@ export default function MyOrders() {
           </div>
         ) : (
           pagedOrders.map((order) => (
-            <article key={order.id} className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 shadow-sm">
+            <article key={order.id} className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm sm:p-5">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">{order.orderNumber}</p>
+                <div className="min-w-0">
+                  <p className="break-all text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">{order.orderNumber}</p>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     {new Date(order.createdAt).toLocaleString()}
                   </p>
@@ -165,7 +165,7 @@ export default function MyOrders() {
       </div>
 
       {!loading && !loadError && filteredOrders.length > pageSize && (
-        <div className="mt-8 flex items-center justify-center gap-3">
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <button
             onClick={() => setPage((current) => Math.max(1, current - 1))}
             disabled={currentPage === 1}

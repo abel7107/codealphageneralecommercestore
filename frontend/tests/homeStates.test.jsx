@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 vi.mock("../src/services/api.js", async (importOriginal) => {
@@ -64,5 +64,39 @@ describe("HomePage catalogue states", () => {
 
     expect(await screen.findByText("No products found")).toBeInTheDocument();
     expect(screen.queryByText(/couldn't load the products/i)).not.toBeInTheDocument();
+  });
+
+  it("toggles an accessible, scrollable mobile navigation menu", async () => {
+    apiRequest.mockImplementation((url) => {
+      if (url === "/api/categories" || url.startsWith("/api/products")) {
+        return Promise.resolve({ data: [] });
+      }
+      return Promise.reject(new Error(`Unexpected request ${url}`));
+    });
+
+    renderHome();
+    await screen.findByText("No products found");
+
+    const toggle = screen.getByRole("button", { name: /toggle menu/i });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveAttribute("aria-controls", "mobile-navigation");
+    expect(
+      screen.queryByRole("navigation", { name: /mobile navigation/i })
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    const mobileNav = screen.getByRole("navigation", {
+      name: /mobile navigation/i,
+    });
+    expect(mobileNav).toHaveClass("overflow-y-auto");
+    expect(within(mobileNav).getByRole("link", { name: "Shop" })).toBeInTheDocument();
+
+    fireEvent.click(within(mobileNav).getByRole("link", { name: "Home" }));
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryByRole("navigation", { name: /mobile navigation/i })
+    ).not.toBeInTheDocument();
   });
 });

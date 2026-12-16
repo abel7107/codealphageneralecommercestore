@@ -173,14 +173,14 @@ export default function OrderConfirmation() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="rounded-3xl border border-green-200 bg-green-50 dark:bg-green-900/30 p-8 text-center">
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <div className="rounded-3xl border border-green-200 bg-green-50 dark:bg-green-900/30 p-5 text-center sm:p-8">
         <h1 className="text-xl sm:text-3xl font-bold text-green-800">
           Order placed successfully
         </h1>
 
-        <p className="mt-3 text-xs sm:text-sm text-green-700 dark:text-green-400">
-          Your order number is <strong>{order.orderNumber}</strong>.
+        <p className="mt-3 break-words text-xs sm:text-sm text-green-700 dark:text-green-400">
+          Your order number is <strong className="break-all">{order.orderNumber}</strong>.
         </p>
       </div>
 
@@ -194,7 +194,7 @@ export default function OrderConfirmation() {
         </div>
       )}
 
-      <div className="mt-8 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm">
+      <div className="mt-6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm sm:mt-8 sm:p-6">
         <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
           Order details
         </h2>
@@ -203,13 +203,13 @@ export default function OrderConfirmation() {
           {(order.items || []).map((item) => (
             <div
               key={item.id}
-              className="flex justify-between text-xs sm:text-sm"
+              className="flex justify-between gap-3 text-xs sm:text-sm"
             >
-              <span>
+              <span className="min-w-0 break-words">
                 {item.productName} × {item.quantity}
               </span>
 
-              <span className="font-semibold">
+              <span className="shrink-0 font-semibold">
                 {money(item.subtotal)}
               </span>
             </div>
@@ -217,34 +217,34 @@ export default function OrderConfirmation() {
         </div>
 
         <div className="mt-6 border-t border-slate-200 dark:border-slate-700 pt-4">
-          <div className="flex justify-between text-xs sm:text-sm">
+          <div className="flex justify-between gap-3 text-xs sm:text-sm">
             <span className="text-slate-500 dark:text-slate-400">
               Subtotal
             </span>
 
-            <span className="font-semibold">
+            <span className="shrink-0 font-semibold">
               {money(order.subtotal)}
             </span>
           </div>
 
-          <div className="mt-2 flex justify-between text-xs sm:text-sm">
+          <div className="mt-2 flex justify-between gap-3 text-xs sm:text-sm">
             <span className="text-slate-500 dark:text-slate-400">
               Shipping
             </span>
 
-            <span className="font-semibold">
+            <span className="shrink-0 font-semibold">
               {money(order.shippingCost)}
             </span>
           </div>
 
-          <div className="mt-2 flex justify-between text-base sm:text-lg font-bold">
+          <div className="mt-2 flex justify-between gap-3 text-base sm:text-lg font-bold">
             <span>Total</span>
 
             <span>{money(order.total)}</span>
           </div>
         </div>
 
-        <div className="mt-6 rounded-xl bg-slate-50 dark:bg-slate-900 p-4 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+        <div className="mt-6 break-words rounded-xl bg-slate-50 dark:bg-slate-900 p-4 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
           <p>Status: {order.status}</p>
 
           <p>
@@ -258,7 +258,7 @@ export default function OrderConfirmation() {
         </div>
       </div>
 
-      <div className="mt-8 flex justify-center">
+      <div className="mt-6 flex justify-center sm:mt-8">
         <Link
           to="/"
           className="rounded-full bg-violet-700 dark:bg-violet-600 px-6 py-3 text-xs sm:text-sm font-semibold text-white"

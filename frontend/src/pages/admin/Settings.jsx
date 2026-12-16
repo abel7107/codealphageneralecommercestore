@@ -115,7 +115,7 @@ export default function Settings() {
     return (
       <div className="space-y-5">
         <PageHeader title="Settings" />
-        <div className="max-w-2xl rounded-2xl border border-red-200 bg-red-50 p-6 text-center dark:border-red-900 dark:bg-red-950/30">
+        <div className="max-w-2xl rounded-2xl border border-red-200 bg-red-50 p-4 text-center dark:border-red-900 dark:bg-red-950/30 sm:p-6">
           <h2 className="text-base font-bold text-slate-900 dark:text-white">We couldn't load the store settings</h2>
           <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">{loadError}</p>
           <button
@@ -136,7 +136,7 @@ export default function Settings() {
         title="Settings"
       />
 
-      <form onSubmit={handleSubmit} className="max-w-2xl space-y-5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 shadow-sm">
+      <form onSubmit={handleSubmit} className="max-w-2xl space-y-5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm sm:p-5">
         <div>
           <label className="mb-2 block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">Store name</label>
           <input

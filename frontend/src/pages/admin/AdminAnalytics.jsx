@@ -28,8 +28,8 @@ function BarChart({ items, valueKey, labelKey, color = "bg-violet-700 dark:bg-vi
   return (
     <div className="space-y-3">
       {items.map((item) => (
-        <div key={item[labelKey]} className="flex items-center gap-3">
-          <span className="w-20 shrink-0 truncate text-xs text-slate-600 dark:text-slate-300 sm:w-24">{item[labelKey]}</span>
+        <div key={item[labelKey]} className="flex items-center gap-2 sm:gap-3">
+          <span className="w-16 shrink-0 truncate text-xs text-slate-600 dark:text-slate-300 sm:w-24">{item[labelKey]}</span>
           <div className="h-3 flex-1 rounded-full bg-slate-100 dark:bg-slate-700">
             <div
               className={`h-3 rounded-full ${color}`}
@@ -140,8 +140,8 @@ export default function AdminAnalytics() {
                   <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">No data available.</p>
                 ) : (
                   (data?.dailyRevenue || []).map((item) => (
-                    <div key={item.date} className="flex items-center gap-3">
-                      <span className="w-20 shrink-0 truncate text-xs text-slate-600 dark:text-slate-300 sm:w-24">{item.date}</span>
+                    <div key={item.date} className="flex items-center gap-2 sm:gap-3">
+                      <span className="w-16 shrink-0 truncate text-xs text-slate-600 dark:text-slate-300 sm:w-24">{item.date}</span>
                       <div className="h-3 flex-1 rounded-full bg-slate-100 dark:bg-slate-700">
                         <div
                           className="h-3 rounded-full bg-blue-600"
@@ -178,7 +178,7 @@ export default function AdminAnalytics() {
               <p className="mt-4 text-xs sm:text-sm text-slate-500 dark:text-slate-400">No sales data yet.</p>
             ) : (
               <div className="mt-4 overflow-x-auto">
-                <table className="w-full text-left">
+                <table className="w-full min-w-[560px] text-left">
                   <thead className="bg-slate-50 dark:bg-slate-900 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     <tr>
                       <th className="px-4 py-3 font-semibold">Product</th>
